@@ -1,0 +1,8 @@
+// Maneja un navegador con el motor de Safari (WebKitGTK, Ubuntu: webkit2gtk-driver).
+const {spawn}=require('child_process'),fs=require('fs'),espera=ms=>new Promise(r=>setTimeout(r,ms)),vivos=[];process.on('exit',()=>vivos.forEach(p=>p.kill('SIGKILL')));
+const abre=async(puerto,w,h)=>{vivos.push(spawn('WebKitWebDriver',['--port='+puerto],{stdio:'ignore',env:{...process.env,WEBKIT_DISABLE_COMPOSITING_MODE:'1',no_proxy:'*'}}));const B='http://127.0.0.1:'+puerto,q=async(m,u,b)=>{const r=await fetch(B+u,{method:m,headers:{'content-type':'application/json'},body:b&&JSON.stringify(b)}),j=await r.json();if(!r.ok)throw Error(u+' '+JSON.stringify(j.value).slice(0,300));return j.value};
+ for(let i=0;;i++)try{await fetch(B+'/status');break}catch(e){if(i>40)throw e;await espera(150)}
+ const s=await q('POST','/session',{capabilities:{alwaysMatch:{'webkitgtk:browserOptions':{binary:'/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser',args:['--automation']}}}}),S='/session/'+s.sessionId;await q('POST',S+'/window/rect',{width:w,height:h});
+ const p={tam:(w,h)=>q('POST',S+'/window/rect',{width:w,height:h}),ver:s.capabilities.browserVersion,go:u=>q('POST',S+'/url',{url:u}),js:(f,...a)=>q('POST',S+'/execute/sync',{script:`return (${f})(...arguments)`,args:a}),foto:async n=>fs.writeFileSync((n[0]==='/'?n:process.env.FOTOS_EN+'/sf-'+n)+'.png',Buffer.from(await q('GET',S+'/screenshot'),'base64'))};
+ p.click=async x=>{const e=await q('POST',S+'/element',{using:'css selector',value:x});await q('POST',S+'/element/'+Object.values(e)[0]+'/click',{})};p.hasta=async(f,t,ms=15000,...a)=>{for(const z=Date.now();Date.now()-z<ms;await espera(80))if(await p.js(f,...a).catch(()=>false))return;await p.foto('falla');throw Error('no pasó: '+t)};return p};
+module.exports={abre};
