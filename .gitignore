@@ -1,0 +1,13 @@
+node_modules
+dist
+public/app.js
+test/app.fake.js
+test/app.srv.js
+fotos
+servidor/publico/cartas
+.wrangler
+.dev.vars
+# Nunca subir: tienen los códigos de los jugadores
+*respaldo*
+*-export.json
+.env
