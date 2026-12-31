@@ -27,7 +27,7 @@
   <nav class="menu" aria-label="Menú">
     <p id="pausa" role="status" hidden>Estamos por actualizar el juego. En unos minutos podés jugar otra.</p>
     <button class="cartel verde" id="volver" hidden><span>Volver a la partida</span></button>
-    <button class="cartel oro grande" id="mJugar"><i class="im i0"></i><span>Jugar</span></button>
+    <button class="cartel oro grande" id="mJugar"><i class="im i0"></i><span>Jugar</span><i class="nov" hidden title="Hay alguien esperando rival">!</i></button>
     <button class="cartel verde grande" id="mTuto"><i class="im i1"></i><span>Aprender a jugar<small id="mTutoS"></small></span></button>
     <button class="cartel verde" id="mAmigos"><i id="mAmC" aria-hidden="true"></i><span>Amigos<small id="mAmS"></small></span><b class="nov" role="img" aria-label="Tenés algo nuevo" hidden>!</b></button>
     <button class="cartel verde" id="mBares"><i id="mBaC" aria-hidden="true"></i><span>Bares<small id="mBaS"></small></span><b class="nov" role="img" aria-label="Tenés algo nuevo" hidden>!</b></button>
@@ -43,7 +43,7 @@
 <main id="jugar" class="screen" hidden>
   <div class="cab atras"><button class="ico volverMenu" aria-label="Volver al menú"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>¿Qué jugamos?</h2></div>
   <div id="modos">
-    <button class="cartel oro grande" id="mBuscar"><i class="im i0"></i><span>Buscar partida<small id="mBuscarS">1 contra 1 con quien esté conectado</small></span></button>
+    <button class="cartel oro grande" id="mBuscar"><i class="im i0"></i><span>Buscar partida<small id="mBuscarS">1 contra 1 con quien esté conectado</small></span><i class="nov" hidden>!</i></button>
     <section><h3>Con amigos</h3><div class="modos" id="mConGente"></div></section>
     <section><h3>Contra bots</h3><div class="modos" id="mConBots"></div></section>
   </div>
@@ -168,7 +168,7 @@
   <button class="big quiet bHist">Mi perfil</button><button class="big quiet bTop">El Top</button>
   <button class="big quiet bInst" hidden>Instalar como app</button>
   <p class="hint">Cartas: Naipes libres, de Basquetteur (Wikimedia Commons), <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es" target="_blank" rel="noopener">CC BY-SA 3.0</a>, convertidas a WebP y con el dorso en otros colores. Instrumentos: FluidR3 GM, <a href="https://creativecommons.org/licenses/by/3.0/us/" target="_blank" rel="noopener">CC BY 3.0</a>. Personajes, fondo y logo: ilustraciones hechas con Gemini para este juego.</p>
-  <section><details class="version"><summary id="verN"></summary><div id="verL"></div></details></section>
+  <section class="verF"><details class="version"><summary id="verN"></summary><div id="verL"></div></details><a id="verC" href="https://github.com/joacooferreira/truquito-oriental-codigo" target="_blank" rel="noopener">Código</a></section>
 </dialog>
 
 <dialog id="estilo"><div class="hd"><h2>Personalizar</h2><button class="ico" data-close="estilo" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -231,7 +231,7 @@
   <details><summary>¿Hasta cuándo puedo cantar envido?</summary><p>Hasta jugar tu primera carta, y siempre que nadie haya querido un truco. No importa si tu rival ya jugó la suya.</p></details>
   <details><summary>¿Cuánto vale la falta envido?</summary><p>Si el que va adelante está en malas, lo que le falta para entrar en buenas: a 40, con 0 a 0 vale 20. Si ya está en buenas, lo que le falta para ganar: con 25, vale 15. Al armar la mesa se puede cambiar para que siempre sea la partida entera.</p></details>
   <details><summary>¿Quién puede cantar retruco?</summary><p>Quien quiso el truco: al contestar o más adelante, en su turno. Después, vale cuatro le toca al otro.</p></details>
-  <details><summary>¿Qué pasa si me voy al mazo?</summary><p>Tu rival se lleva lo que valía la mano. Si te vas de entrada, antes de que nadie tire una carta ni cante, son 2: uno por el envido y uno por el truco que no quisiste jugar. Si te habían cantado envido y no contestaste, cobra también el no querido. De a cuatro, si no sos el pie te vas solo y tu compañero sigue.</p></details>
+  <details><summary>¿Qué pasa si me voy al mazo?</summary><p>Tu rival se lleva lo que valía la mano. Si te vas de entrada, antes de que nadie tire una carta ni cante, son 2: uno por el envido y uno por el truco que no quisiste jugar. Si el otro tenía flor, la canta igual aunque no le haya tocado hablar: son 3 por la flor y 1 por la mano. Si te habían cantado envido y no contestaste, cobra también el no querido. De a cuatro, si no sos el pie te vas solo y tu compañero sigue.</p></details>
   <details><summary>¿Quién sale después de una parda?</summary><p>El mano.</p></details>
   <details><summary>¿Por qué veo las cartas de mi rival al final?</summary><p>Porque ganó el envido o la flor, y los tantos se muestran.</p></details>
   <details><summary>¿Y si se me corta internet o cierro la página?</summary><p>La partida queda guardada. Abrí el mismo link, en el mismo navegador, y seguís donde estabas.</p></details>
@@ -267,8 +267,11 @@
   <details id="hOtroLado"><summary>Código de jugador</summary>
   <p class="hint">Es la forma de llevar tu jugador a otro lado sin cuenta: en el otro celular o en la compu, abrí Mi perfil y poné este código. No lo compartas, porque quien lo tenga puede cambiar tu historial.</p>
   <output id="hClave"></output><button class="big quiet" id="hCopiar">Copiar el código</button>
+  <button type="button" class="lnk" id="hCambiar">Cambiar mi código</button>
   <form id="hForm"><input id="hOtro" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Código de otro celular" placeholder="Código de otro celular"><button>Unir</button></form></details>
 </dialog>
+<dialog id="cambio"><div class="hd"><h2>Cambiar mi código</h2><button class="ico" data-close="cambio" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="caCuerpo"></div></dialog>
 <dialog id="top"><div class="hd"><h2>El Top</h2><button class="ico" data-close="top" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="tChips"></div><p class="hint" id="tQue"></p><button class="big quiet bLogros" type="button">Rangos e insignias</button><div id="tCuerpo"></div>
   <p class="hint">Tocá a alguien para ver su perfil. De vos, los demás ven tu nombre, tu personaje, tus totales y tus insignias. Contra quién jugaste no se muestra. Las partidas se suman solas cuando terminan.</p>
