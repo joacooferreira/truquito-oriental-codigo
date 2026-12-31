@@ -135,14 +135,14 @@
     "jugadores": {
       "$k": {
         ".read": "auth != null && $k.matches(/^[a-z0-9]{20}$/)",
-        ".write": "auth != null && $k.matches(/^[a-z0-9]{20}$/) && newData.exists() && (data.exists() || newData.parent().parent().child('cuentas').child(auth.uid).child('k').val() === $k)",
+        ".write": "auth != null && $k.matches(/^[a-z0-9]{20}$/) && ((newData.exists() && (data.exists() || newData.parent().parent().child('cuentas').child(auth.uid).child('k').val() === $k)) || (!newData.exists() && auth.provider !== 'anonymous' && auth.token.auth_time * 1000 > now - 300000 && root.child('cuentas').child(auth.uid).child('k').val() === $k && root.child('dueno').child(root.child('cuentas').child(auth.uid).child('i').val()).child('c').val() === auth.uid && newData.parent().parent().child('cuentas').child(auth.uid).child('k').val() !== $k && newData.parent().parent().child('jugadores').child(newData.parent().parent().child('cuentas').child(auth.uid).child('k').val()).exists()))",
         ".validate": "newData.isString() && newData.val().length < 120000"
       }
     },
     "dueno": {
       "$i": {
         "k": {
-          ".write": "auth != null && newData.exists() && ((data.exists() && data.val() === newData.val()) || (!data.exists() && newData.parent().parent().parent().child('cuentas').child(auth.uid).child('i').val() === $i))",
+          ".write": "auth != null && newData.exists() && ((data.exists() && data.val() === newData.val()) || (!data.exists() && newData.parent().parent().parent().child('cuentas').child(auth.uid).child('i').val() === $i) || (data.exists() && auth.provider !== 'anonymous' && auth.token.auth_time * 1000 > now - 300000 && root.child('dueno').child($i).child('c').val() === auth.uid && newData.parent().parent().parent().child('cuentas').child(auth.uid).child('i').val() === $i && newData.parent().parent().parent().child('cuentas').child(auth.uid).child('k').val() === newData.val() && newData.parent().parent().parent().child('dueno').child($i).child('u').child(auth.uid).val() === newData.val() && newData.parent().parent().parent().child('dueno').child($i).child('s').val() === auth.token.auth_time && !root.child('jugadores').child(newData.val()).exists() && !newData.parent().parent().parent().child('jugadores').child(data.val()).exists() && (!root.child('jugadores').child(data.val()).exists() || newData.parent().parent().parent().child('jugadores').child(newData.val()).exists())))",
           ".validate": "$i.matches(/^[a-z0-9]{8}$/) && newData.isString() && newData.val().matches(/^[a-z0-9]{20}$/)"
         },
         "u": {
@@ -150,21 +150,32 @@
             ".write": "auth != null && $u === auth.uid && newData.val() === newData.parent().parent().child('k').val()",
             ".validate": "newData.isString()"
           }
+        },
+        "c": {
+          ".read": "auth != null && (data.val() === auth.uid || root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val())",
+          ".write": "auth != null && !data.exists() && newData.isString() && newData.parent().parent().parent().child('cuentas').child(newData.val()).child('i').val() === $i"
+        },
+        "s": {
+          ".read": "auth != null",
+          ".write": "auth != null && newData.isNumber() && newData.val() === auth.token.auth_time && auth.provider !== 'anonymous' && auth.token.auth_time * 1000 > now - 300000 && root.child('dueno').child($i).child('c').val() === auth.uid && newData.parent().parent().parent().child('dueno').child($i).child('k').val() !== root.child('dueno').child($i).child('k').val()"
+        },
+        "$otro": {
+          ".validate": false
         }
       }
     },
     "top": {
       ".read": "auth != null",
       "$i": {
-        ".write": "auth != null && data.parent().parent().child('dueno').child($i).child('u').child(auth.uid).exists()",
+        ".write": "auth != null && (root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val()))",
         ".validate": "newData.isString() && newData.val().length < 420 && $i.matches(/^[a-z0-9]{8}$/)"
       }
     },
     "cuentas": {
       "$u": {
-        ".read": "auth != null && auth.uid === $u",
-        ".write": "auth != null && auth.uid === $u && auth.provider !== 'anonymous' && !data.exists() && newData.exists()",
-        ".validate": "newData.child('k').isString() && newData.child('i').isString() && newData.child('i').val().matches(/^[a-z0-9]{8}$/) && newData.parent().parent().child('dueno').child(newData.child('i').val()).child('u').child(auth.uid).val() === newData.child('k').val()",
+        ".read": "auth != null && auth.uid === $u && (!data.exists() || (!root.child('dueno').child(data.child('i').val()).child('s').exists() || root.child('dueno').child(data.child('i').val()).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child(data.child('i').val()).child('s').val()))",
+        ".write": "auth != null && auth.uid === $u && newData.exists() && ((auth.provider !== 'anonymous' && !data.exists()) || (data.exists() && newData.child('i').val() === data.child('i').val() && newData.child('k').val() !== data.child('k').val() && auth.provider !== 'anonymous' && auth.token.auth_time * 1000 > now - 300000 && root.child('dueno').child(data.child('i').val()).child('c').val() === auth.uid && newData.parent().parent().child('dueno').child(newData.child('i').val()).child('k').val() === newData.child('k').val()))",
+        ".validate": "newData.child('k').isString() && newData.child('i').isString() && newData.child('i').val().matches(/^[a-z0-9]{8}$/) && newData.parent().parent().child('dueno').child(newData.child('i').val()).child('u').child(auth.uid).val() === newData.child('k').val() && (!newData.parent().parent().child('dueno').child(newData.child('i').val()).child('c').exists() || newData.parent().parent().child('dueno').child(newData.child('i').val()).child('c').val() === auth.uid)",
         "k": {
           ".validate": "newData.isString()"
         },
@@ -191,36 +202,36 @@
     },
     "amigos": {
       "$i": {
-        ".read": "auth != null && root.child('dueno').child($i).child('u').child(auth.uid).exists()",
+        ".read": "auth != null && (root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val()))",
         "$j": {
-          ".write": "auth != null && ((!newData.exists() && (root.child('dueno').child($i).child('u').child(auth.uid).exists() || root.child('dueno').child($j).child('u').child(auth.uid).exists())) || (root.child('dueno').child($j).child('u').child(auth.uid).exists() && data.exists()) || (root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('pedidos').child($j).child($i).exists()) || (root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('pedidos').child($i).child($j).exists()))",
+          ".write": "auth != null && ((!newData.exists() && ((root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val())) || (root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('dueno').child($j).child('u').child(auth.uid).val() === root.child('dueno').child($j).child('k').val() && (!root.child('dueno').child($j).child('s').exists() || root.child('dueno').child($j).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($j).child('s').val())))) || ((root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('dueno').child($j).child('u').child(auth.uid).val() === root.child('dueno').child($j).child('k').val() && (!root.child('dueno').child($j).child('s').exists() || root.child('dueno').child($j).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($j).child('s').val())) && data.exists()) || ((root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('dueno').child($j).child('u').child(auth.uid).val() === root.child('dueno').child($j).child('k').val() && (!root.child('dueno').child($j).child('s').exists() || root.child('dueno').child($j).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($j).child('s').val())) && root.child('pedidos').child($j).child($i).exists()) || ((root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val())) && root.child('pedidos').child($i).child($j).exists()))",
           ".validate": "newData.isString() && newData.val().length < 100 && $i.matches(/^[a-z0-9]{8}$/) && $j.matches(/^[a-z0-9]{8}$/) && $i !== $j"
         }
       }
     },
     "pedidos": {
       "$i": {
-        ".read": "auth != null && root.child('dueno').child($i).child('u').child(auth.uid).exists()",
+        ".read": "auth != null && (root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val()))",
         "$j": {
-          ".write": "auth != null && ((!newData.exists() && (root.child('dueno').child($i).child('u').child(auth.uid).exists() || root.child('dueno').child($j).child('u').child(auth.uid).exists())) || (newData.exists() && root.child('dueno').child($i).child('k').exists() && root.child('dueno').child($j).child('u').child(auth.uid).exists() && !root.child('amigos').child($i).child($j).exists()))",
+          ".write": "auth != null && ((!newData.exists() && ((root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val())) || (root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('dueno').child($j).child('u').child(auth.uid).val() === root.child('dueno').child($j).child('k').val() && (!root.child('dueno').child($j).child('s').exists() || root.child('dueno').child($j).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($j).child('s').val())))) || (newData.exists() && root.child('dueno').child($i).child('k').exists() && (root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('dueno').child($j).child('u').child(auth.uid).val() === root.child('dueno').child($j).child('k').val() && (!root.child('dueno').child($j).child('s').exists() || root.child('dueno').child($j).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($j).child('s').val())) && !root.child('amigos').child($i).child($j).exists()))",
           ".validate": "newData.isString() && newData.val().length < 100 && $i.matches(/^[a-z0-9]{8}$/) && $j.matches(/^[a-z0-9]{8}$/) && $i !== $j"
         }
       }
     },
     "vivo": {
       "$i": {
-        ".read": "auth != null && root.child('dueno').child($i).child('u').child(auth.uid).exists()",
+        ".read": "auth != null && (root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val()))",
         "$j": {
-          ".write": "auth != null && ((!newData.exists() && (root.child('dueno').child($i).child('u').child(auth.uid).exists() || root.child('dueno').child($j).child('u').child(auth.uid).exists())) || (root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('amigos').child($i).child($j).exists()))",
+          ".write": "auth != null && ((!newData.exists() && ((root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val())) || (root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('dueno').child($j).child('u').child(auth.uid).val() === root.child('dueno').child($j).child('k').val() && (!root.child('dueno').child($j).child('s').exists() || root.child('dueno').child($j).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($j).child('s').val())))) || ((root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('dueno').child($j).child('u').child(auth.uid).val() === root.child('dueno').child($j).child('k').val() && (!root.child('dueno').child($j).child('s').exists() || root.child('dueno').child($j).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($j).child('s').val())) && root.child('amigos').child($i).child($j).exists()))",
           ".validate": "newData.isString() && newData.val().matches(/^[msj]$/)"
         }
       }
     },
     "invita": {
       "$i": {
-        ".read": "auth != null && root.child('dueno').child($i).child('u').child(auth.uid).exists()",
+        ".read": "auth != null && (root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val()))",
         "$j": {
-          ".write": "auth != null && ((!newData.exists() && (root.child('dueno').child($i).child('u').child(auth.uid).exists() || root.child('dueno').child($j).child('u').child(auth.uid).exists())) || (root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('amigos').child($i).child($j).exists()))",
+          ".write": "auth != null && ((!newData.exists() && ((root.child('dueno').child($i).child('u').child(auth.uid).exists() && root.child('dueno').child($i).child('u').child(auth.uid).val() === root.child('dueno').child($i).child('k').val() && (!root.child('dueno').child($i).child('s').exists() || root.child('dueno').child($i).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($i).child('s').val())) || (root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('dueno').child($j).child('u').child(auth.uid).val() === root.child('dueno').child($j).child('k').val() && (!root.child('dueno').child($j).child('s').exists() || root.child('dueno').child($j).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($j).child('s').val())))) || ((root.child('dueno').child($j).child('u').child(auth.uid).exists() && root.child('dueno').child($j).child('u').child(auth.uid).val() === root.child('dueno').child($j).child('k').val() && (!root.child('dueno').child($j).child('s').exists() || root.child('dueno').child($j).child('c').val() !== auth.uid || auth.token.auth_time >= root.child('dueno').child($j).child('s').val())) && root.child('amigos').child($i).child($j).exists()))",
           ".validate": "newData.isString() && newData.val().length < 160"
         }
       }

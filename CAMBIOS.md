@@ -2,6 +2,35 @@
 
 El detalle completo de cada versión. En el juego (Ajustes) se muestra solo la última, en pocas líneas: eso está en `src/version.js`.
 
+## 4.8.2 · 31/12/2026
+
+- Las mesas armadas desde un bar dan las mismas luces que cualquier mesa con amigos, con el mismo tope de 10 por día contra el mismo rival. Las que ya se jugaron quedan como estaban
+- Las luces ganadas con alguien del mismo bar del otro lado son de quien las ganó, pero no suben el Top de bares. Salir del bar para jugar y volver, o mudarse juntos a otro, tampoco sirve. Lo que cada bar ya tenía no baja
+- Al cambiar de personaje o de nombre, el retrato y el nombre de arriba del menú cambian en el momento. Antes había que cerrar y abrir el juego
+
+## 4.8.1 · 31/12/2026
+
+- Ocho lugares nuevos (Mercado del Puerto, El Barzón, Parque Rodó, Faro de Punta Carretas, Plaza Independencia, Estadio Centenario, Colonia y Cabo Polonio) en lugar de los cinco de antes
+- En la espera se avisa si el rival está de invitado: esa partida no cuenta. Y quien no pudo presentarse por un corte lo sigue intentando mientras dure la mesa
+- Ícono nuevo, con el nombre del juego
+- Una estrella en el Top para quien hizo el juego, y en su perfil dice Creador. Va por id de jugador, no por nombre
+- Si el rival se va al mazo antes de que hable quien tiene flor, la flor se canta igual: 3 por la flor y 1 por la mano. Antes se cobraban 2 y la flor se perdía
+- Un signo de exclamación en Jugar y en Buscar partida cuando hay alguien esperando rival. En esa pantalla se actualiza cada 15 segundos
+- Frases propias para los 19 personajes en todos los momentos de la partida
+- Cambiar el código anda aunque alguien haya dañado la copia del historial en la nube: lo dañado se guarda aparte y se sigue con lo del aparato. Si no hay nada, avisa antes. También se puede entrar a la cuenta con la copia dañada
+- `tools/duenas.js`: anota de una vez a la cuenta dueña de cada jugador, para correr justo después de publicar las reglas
+- A quien juega sin cuenta se le avisa una vez más, y por qué conviene
+
+## 4.8.0 · 31/12/2026 (no se publicó: salió junto con la 4.8.1)
+
+- Cambiar el código de jugador, desde Mi perfil: hace falta la cuenta y volver a entrar. El viejo deja de servir y los otros aparatos quedan afuera hasta entrar de nuevo. Se conserva todo. Necesita las reglas nuevas
+- Mesas armadas a propósito: se frena primero la red que dejó más de 8 sin usar en 10 minutos; el freno de todos queda para el final
+- Contra bots suman hasta 200 luces por día. Lo ya ganado no se toca
+- Los códigos cortos de mesa los guarda el servidor, y frena a quien prueba muchos que no existen
+- Las partidas contra invitados no cuentan para nada: ni victorias, ni insignias, ni racha, ni flores. Lo que ya habían sumado se descuenta
+- Link al código en Ajustes
+- Herramientas al día, sin avisos de seguridad
+
 ## 4.7.7 · 31/12/2026
 
 - Los topes por red cuentan bien con IPv6: por el prefijo de cada casa y no por cada dirección, en mesas, Buscar partida, gente conectada y avisos

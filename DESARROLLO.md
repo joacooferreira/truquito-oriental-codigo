@@ -70,7 +70,8 @@
 - Cada jugador le prueba a la mesa quién es con su pase de Firebase. Sin eso juega igual, pero esa partida no se certifica.
 - La primera vez, el marcador saca una foto del Top y de ahí en más solo suman las partidas que arbitró el servidor. Quien no estaba en la foto arranca de cero desde el 30/12/2026.
 - El Top muestra siempre lo certificado. Si un celular publicó más de 25 luces de más, además queda afuera de las otras tablas.
-- No dan luces: las mesas de un bar (las marca solo quien armó la mesa, antes de empezar), jugar contra invitados, contra uno mismo o sin servidor, y las partidas abandonadas enseguida. Si se cambia el nivel de los bots en medio de una partida, cuenta el más fácil. Pruebas: `trampas.cjs` y `viveza.cjs`.
+- Las mesas del bar dan luces como cualquiera, con el mismo tope por rival. Al bar no le suman las ganadas con alguien del mismo bar enfrente (`delBar` en `marcador.js`). Pruebas: `test/clan.test.mjs`.
+- No dan luces: jugar contra invitados, contra uno mismo o sin servidor, y las partidas abandonadas enseguida. Si se cambia el nivel de los bots en medio de una partida, cuenta el más fácil. Pruebas: `trampas.cjs` y `viveza.cjs`.
 - Luces contra bots: `VALE` en `src/top.js`.
 - En Libre la mesa espera siempre. Con reloj y de a cuatro, si alguien falta un minuto sigue un bot, salvo que no quede nadie más esperando.
 - Pruebas: `bares.cjs`, `bares-formatos.cjs`, `bares-safari.cjs`, `trampas.cjs`, `muchos.cjs`, `flor1.cjs` y `servidor/test/paciencia.test.mjs`.
