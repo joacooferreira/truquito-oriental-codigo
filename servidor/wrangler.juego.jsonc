@@ -1,0 +1,13 @@
+{
+  // Servidor de las partidas del juego. No tiene claves cargadas: la que firma los avisos la inventa solo y queda adentro.
+  // DUENO es el uid de Firebase de quien puede bajar el respaldo.
+  "name": "truquito-mesa",
+  "main": "src/juego.js",
+  "compatibility_date": "2026-07-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "ORIGENES": "https://tu-usuario.github.io", "BASE": "https://tu-proyecto-default-rtdb.firebaseio.com", "DUENO": "" },
+  "durable_objects": { "bindings": [{ "name": "MESA", "class_name": "Mesa" }, { "name": "CUENTA", "class_name": "Cuenta" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Mesa", "Cuenta"] }],
+  "observability": { "enabled": true, "head_sampling_rate": 0.1 }
+}

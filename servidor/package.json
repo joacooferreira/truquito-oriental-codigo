@@ -1,0 +1,14 @@
+{
+  "name": "truquito-mesa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "publicar": "wrangler deploy -c wrangler.juego.jsonc"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0",
+    "ws": "^8.18.0"
+  },
+  "license": "AGPL-3.0-only"
+}
