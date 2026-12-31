@@ -13,7 +13,7 @@ export class Bares {
     this.certifica = certifica; // las luces de cada uno las dice el marcador, no su celular
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('eco', 'eco')); this.ctx = ctx; this.sql = ctx.storage.sql; this.env = env; this.avisa = avisa; this.quien = new Quien(env); this.frena = new Map(); const q = s => this.sql.exec(s);
     q('CREATE TABLE IF NOT EXISTS bar(id TEXT PRIMARY KEY, n TEXT, ll TEXT UNIQUE, d TEXT, e TEXT, tipo TEXT, min INTEGER, t INTEGER)');
-    q('CREATE TABLE IF NOT EXISTS gente(i TEXT PRIMARY KEY, b TEXT, rol INTEGER, n TEXT, k TEXT, t INTEGER, l INTEGER, s INTEGER, w INTEGER, av INTEGER)'); q('CREATE INDEX IF NOT EXISTS gente_b ON gente(b)');
+    q('CREATE TABLE IF NOT EXISTS gente(i TEXT PRIMARY KEY, b TEXT, rol INTEGER, n TEXT, k TEXT, t INTEGER, l INTEGER, s INTEGER, w INTEGER, av INTEGER)'); q('CREATE INDEX IF NOT EXISTS gente_b ON gente(b)'); q('CREATE TABLE IF NOT EXISTS casa(i TEXT PRIMARY KEY, l INTEGER, s INTEGER, w INTEGER)'); // las luces de cada uno que no cuentan para el bar: las que ganó contra gente del mismo bar
     q('CREATE TABLE IF NOT EXISTS pide(b TEXT, i TEXT, n TEXT, k TEXT, l INTEGER, t INTEGER, PRIMARY KEY(b, i))'); q('CREATE TABLE IF NOT EXISTS invita(b TEXT, i TEXT, de TEXT, t INTEGER, PRIMARY KEY(b, i))'); q('CREATE TABLE IF NOT EXISTS fuera(b TEXT, i TEXT, t INTEGER, PRIMARY KEY(b, i))');
     q('CREATE TABLE IF NOT EXISTS charla(id INTEGER PRIMARY KEY AUTOINCREMENT, b TEXT, i TEXT, n TEXT, k TEXT, q TEXT, x TEXT, t INTEGER)'); q('CREATE INDEX IF NOT EXISTS charla_b ON charla(b, id)');
   }
@@ -34,14 +34,17 @@ export class Bares {
   }
   cierra(w) { this.frena.delete(w); const { i } = this.datos(w); w.serializeAttachment({}); if (i && !this.de(i).length) this.refresca(this.miBar(i)?.b); }
   async hola(w, x) {
-    const i = await this.quien.es(x.t); if (!i) no('Entrá con tu cuenta'); const n = limpio.texto(x.n, 14).trim() || 'Sin nombre', k = limpio.personaje(x.k), z = await this.certifica(i, x.t), { l } = z; w.serializeAttachment({ i, n, k, l });
-    if (this.va('h' + i, 40, 36e5)) this.sql.exec('UPDATE gente SET n = ?1, k = ?2, l = ?3, s = ?4, w = ?5 WHERE i = ?6 AND (n <> ?1 OR k <> ?2 OR l <> ?3 OR s <> ?4 OR w <> ?5)', n, k, l, z.s, lunes(), i); const g = this.miBar(i); if (g) this.refresca(g.b, i); return { yo: i, desde: lunes(), l, bar: g ? this.estado(g.b, i, true) : null, inv: this.invitas(i) };
+    const i = await this.quien.es(x.t); if (!i) no('Entrá con tu cuenta'); const n = limpio.texto(x.n, 14).trim() || 'Sin nombre', k = limpio.personaje(x.k), z = await this.certifica(i, x.t, this.companeros(i)), { l } = z; w.serializeAttachment({ i, n, k, l });
+    if (this.va('h' + i, 40, 36e5)) this.sql.exec('UPDATE gente SET n = ?1, k = ?2, l = ?3, s = ?4, w = ?5 WHERE i = ?6 AND (n <> ?1 OR k <> ?2 OR l <> ?3 OR s <> ?4 OR w <> ?5)', n, k, l, z.s, lunes(), i); const g = this.miBar(i); if (g) { this.ponCasa(i, z); this.refresca(g.b, i); } return { yo: i, desde: lunes(), l, bar: g ? this.estado(g.b, i, true) : null, inv: this.invitas(i) };
   }
-  ponLuces(i, { l, s }) { const g = this.miBar(i), w = lunes(); if (!g || (g.l === l && g.s === s && g.w === w)) return; this.sql.exec('UPDATE gente SET l = ?, s = ?, w = ? WHERE i = ?', l, s, w, i); this.refresca(g.b); }
+  companeros = i => { const g = this.miBar(i); return g ? this.todos('SELECT i FROM gente WHERE b = ?', g.b).map(x => x.i) : []; };
+  async alDia(i) { if (this.miBar(i)) this.ponLuces(i, await this.certifica(i, undefined, this.companeros(i))); }
+  ponCasa(i, { cl = 0, cs = 0 }) { const w = lunes(), c = this.uno('SELECT * FROM casa WHERE i = ?', i); if (c ? c.l === cl && c.s === cs && c.w === w : !cl && !cs) return false; this.sql.exec('INSERT OR REPLACE INTO casa VALUES(?, ?, ?, ?)', i, cl, cs, w); return true; }
+  ponLuces(i, { l, s, cl, cs }) { const g = this.miBar(i), w = lunes(); if (!g) return; const c = this.ponCasa(i, { cl, cs }); if (!c && g.l === l && g.s === s && g.w === w) return; this.sql.exec('UPDATE gente SET l = ?, s = ?, w = ? WHERE i = ?', l, s, w, i); this.refresca(g.b); }
   invitas = i => this.todos('SELECT invita.b AS id, bar.n, bar.e, invita.de FROM invita JOIN bar ON bar.id = invita.b WHERE invita.i = ? AND invita.t > ? ORDER BY invita.t DESC LIMIT 10', i, Date.now() - 14 * DIA);
   miBar = i => this.uno('SELECT * FROM gente WHERE i = ?', i);
   // ---------- Lo que se ve ----------
-  tablas(donde = '', ...a) { return this.todos(`SELECT bar.id, bar.n, bar.d, bar.e, bar.tipo, bar.min, COUNT(gente.i) AS c, COALESCE(SUM(gente.l), 0) AS l, COALESCE(SUM(CASE WHEN gente.w = ? THEN gente.s ELSE 0 END), 0) AS s FROM bar JOIN gente ON gente.b = bar.id ${donde} GROUP BY bar.id`, lunes(), ...a); }
+  tablas(donde = '', ...a) { return this.todos(`SELECT bar.id, bar.n, bar.d, bar.e, bar.tipo, bar.min, COUNT(gente.i) AS c, COALESCE(SUM(MAX(0, gente.l - COALESCE(casa.l, 0))), 0) AS l, COALESCE(SUM(CASE WHEN gente.w = ?1 THEN MAX(0, gente.s - CASE WHEN casa.w = ?1 THEN casa.s ELSE 0 END) ELSE 0 END), 0) AS s FROM bar JOIN gente ON gente.b = bar.id LEFT JOIN casa ON casa.i = gente.i ${donde.replace('?', '?2')} GROUP BY bar.id`, lunes(), ...a); }
   gente = b => { const w = lunes(); return this.todos('SELECT i, n, k, rol, t, l, CASE WHEN w = ? THEN s ELSE 0 END AS s FROM gente WHERE b = ? ORDER BY l DESC, t', w, b).map(g => ({ ...g, on: this.de(g.i).length ? 1 : 0 })); };
   estado(b, i, chat) {
     const [r] = this.tablas('WHERE bar.id = ?', b); if (!r) return null; const yo = this.miBar(i); const m = { ...r, gente: this.gente(b) };
@@ -58,7 +61,7 @@ export class Bares {
   sienta(b, p, rol = 1) {
     if (this.miBar(p.i)) no('Ya está en un bar'); if (this.uno('SELECT COUNT(*) AS c FROM gente WHERE b = ?', b).c >= CUPO) no('Ese bar está lleno');
     this.sql.exec('INSERT INTO gente VALUES(?, ?, ?, ?, ?, ?, ?, 0, 0, 1)', p.i, b, rol, p.n, p.k, Date.now(), p.l || 0); this.sql.exec('DELETE FROM pide WHERE i = ?', p.i); this.sql.exec('DELETE FROM invita WHERE i = ?', p.i); this.sql.exec('DELETE FROM fuera WHERE b = ? AND i = ?', b, p.i);
-    this.ctx.waitUntil(Promise.resolve(this.certifica(p.i)).then(z => this.ponLuces(p.i, z)).catch(e => console.warn('luces', String(e)))); if (rol < PATRON) this.dice(b, p, 'a', 'entró al bar'); this.refresca(b, p.i);
+    this.ctx.waitUntil(Promise.all(this.companeros(p.i).map(i => this.alDia(i))).catch(e => console.warn('luces', String(e)))); /* a todos: lo que ya habían jugado con el que entra deja de contar para el bar */ if (rol < PATRON) this.dice(b, p, 'a', 'entró al bar'); this.refresca(b, p.i);
   }
   levanta(g, que) {
     this.sql.exec('DELETE FROM gente WHERE i = ?', g.i); const quedan = this.todos('SELECT i, n, k, rol FROM gente WHERE b = ? ORDER BY rol DESC, t LIMIT 1', g.b);

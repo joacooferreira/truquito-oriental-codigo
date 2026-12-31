@@ -47,6 +47,7 @@ export class Avisos {
       this.sql.exec('INSERT INTO aviso(e, i, p, a, t, v) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT(e) DO UPDATE SET i = excluded.i, p = excluded.p, a = excluded.a, t = excluded.t, v = excluded.v', e, yo, p, a, Date.now(), x.v === 2 ? 2 : 1); // un aparato avisa a una sola cuenta: la última que entró
       this.sql.exec('DELETE FROM aviso WHERE i = ? AND e NOT IN (SELECT e FROM aviso WHERE i = ? ORDER BY t DESC, e LIMIT 5)', yo, yo); this.sql.exec('DELETE FROM aviso WHERE t < ?', Date.now() - 180 * DIA); return { ok: 1 };
     }
+    if (que === 'solo') { this.sql.exec('DELETE FROM aviso WHERE i = ? AND e <> ?', yo, String(x.e || '').slice(0, 1000)); return { ok: 1, yo }; } // cambió su código: los avisos quedan solo en este aparato
     if (que === 'no') { this.sql.exec('DELETE FROM aviso WHERE e = ? AND i = ?', String(x.e).slice(0, 1000), yo); return { ok: 1 }; }
     if (que === 'pedi') { // las que siguen esperando. Si ya son amigos o el otro dijo que no, no están
       if (x.saca !== undefined) { const a = limpio.id(x.saca); if (a) this.sql.exec('DELETE FROM solicitud WHERE de = ? AND a = ?', yo, a); } if (x.dijeno !== undefined) { const de = limpio.id(x.dijeno); if (de) this.sql.exec('DELETE FROM solicitud WHERE de = ? AND a = ?', de, yo); }
