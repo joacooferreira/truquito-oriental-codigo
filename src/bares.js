@@ -76,7 +76,7 @@ function calle(C) {
 async function traer() { const v = (est.pedido = {}); try { const l = await pide('lista', { o: est.o, b: est.b }); if (v !== est.pedido) return; est.tabla = (Array.isArray(l) ? l : []).map(unBar).filter(Boolean); } catch (e) { if (v !== est.pedido) return; est.tabla = e.claro || 'No se pudo cargar la lista'; } const d = $('#bTabla'); if (d) tabla(d); }
 function top(C) {
   C.append(segs([['s', 'Esta semana'], ['l', 'De siempre']], est.o, k => { est.o = k; est.tabla = null; pinta(); }, 'Qué tabla ver')); const b = el('input', 'busca'); b.id = 'bBusca'; b.type = 'search'; b.maxLength = 18; b.placeholder = 'Buscar un bar'; b.setAttribute('aria-label', 'Buscar un bar'); b.value = est.b; let t; b.oninput = () => { est.b = b.value; clearTimeout(t); t = setTimeout(traer, 350); }; C.append(b); const d = el('div'); d.id = 'bTabla'; C.append(d); tabla(d); if (!est.tabla) traer();
-  C.append(el('p', 'hint', est.o === 's' ? 'Suma las luces que ganaron sus parroquianos desde el lunes. Las mesas armadas en el bar no suman.' : 'Suma todas las luces de sus parroquianos. Las mesas armadas en el bar no suman.'));
+  C.append(el('p', 'hint', est.o === 's' ? 'Suma las luces que ganaron sus parroquianos desde el lunes. Las que se ganan entre ellos son de cada uno, no del bar.' : 'Suma las luces de sus parroquianos. Las que se ganan entre ellos son de cada uno, no del bar.'));
 }
 function tabla(d) {
   d.replaceChildren(); const l = est.tabla; if (!l) return d.append(el('p', 'nadie', 'Cargando…')); if (typeof l === 'string') return d.append(el('p', 'nadie', l)); if (!l.length) return d.append(el('p', 'nadie', est.b ? 'No hay ningún bar con ese nombre.' : 'Todavía no hay bares. Podés fundar el primero.'));

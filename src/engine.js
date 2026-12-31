@@ -319,7 +319,7 @@ function seguir(s, p) {
   return s;
 }
 function step(s0, p, act) {
-  const s = structuredClone(s0), mi = team(p), o = 1 - mi;
+  let s = structuredClone(s0), mi = team(p), o = 1 - mi;
   s.v++;
   if (act === 'perros') { s.pn = p; say(s, p, 'perros'); return s; }
   if (act === 'levantar') { s.baja = true; return s; }
@@ -336,9 +336,11 @@ function step(s0, p, act) {
       return s.env.pend || s.truco.pend ? s : seguir(s, p);
     }
     say(s, p, 'mazo');
-    if (s.env.pend) { const n = envStake(s)[1]; s.env.pend = false; points(s, o, n, 'envido'); }
+    if (s.env.pend) { const n = envStake(s)[1]; s.env.pend = false; s.env.closed = true; points(s, o, n, 'envido'); }
+    // Si el otro equipo tiene flor y todavía no le había tocado hablar, la canta igual: son 3 por la flor, más la mano, y el envido no corre.
+    const f = order(s, p).find(q => team(q) === o && mustFlor(s, q)); if (f !== undefined) { s = step(s, f, 'flor'); if (s.phase !== 'play') return s; }
     // Irse de entrada, con el envido todavía por cantar y sin que nadie haya tirado ni gritado, es no querer el envido y no querer el truco: 1 y 1.
-    else if (!s.env.closed && !s.truco.pend && s.tricks.length === 1 && s.tricks[0].cards.every(c => !c)) { s.env.closed = true; points(s, o, 1, 'envido'); }
+    if (!s.env.closed && !s.truco.pend && s.tricks.length === 1 && s.tricks[0].cards.every(c => !c)) { s.env.closed = true; points(s, o, 1, 'envido'); }
     s.truco.pend = null;
     endHand(s, o, 'mazo');
     return s;

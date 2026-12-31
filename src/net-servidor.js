@@ -7,7 +7,14 @@ export const esDelServidor = c => hay && /^[a-z2-9]{12}$/.test(c || '');
 export const secreto = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
 export async function crear(yo, o, vieja) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
-  try { const r = await fetch(URL0 + '/sala', { method: 'POST', body: JSON.stringify({ yo, o, vieja }), signal: c.signal }), j = await r.json(); if (!r.ok || !esDelServidor(j.sala)) throw Object.assign(new Error('servidor ' + r.status), { code: r.status === 429 ? 'tope' : 'servidor' }); return j.sala; } finally { clearTimeout(t); }
+  try { const r = await fetch(URL0 + '/sala', { method: 'POST', body: JSON.stringify({ yo, o, vieja }), signal: c.signal }), j = await r.json(); if (!r.ok || !esDelServidor(j.sala)) throw Object.assign(new Error('servidor ' + r.status), { code: r.status === 429 ? 'tope' : 'servidor' }); corto = /^[A-HJKMNP-Z2-9]{4}$/.test(j.corto || '') ? { s: j.sala, c: j.corto, t: Date.now(), v: 2 } : null; return j.sala; } finally { clearTimeout(t); }
+}
+// El código corto (#K7P4) de la última mesa que armé, y hasta cuándo sirve.
+export let corto = null; export const CORTO = 216e5;
+// Qué mesa es la de ese código. null: ninguna, o no contestó. 'freno': desde esta red se probaron muchos que no existen.
+export async function salaDe(k) {
+  if (!hay) return null; const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+  try { const r = await fetch(`${URL0}/corto?c=${k}`, { signal: c.signal }); if (r.status === 429) return 'freno'; const j = await r.json(); return r.ok && esDelServidor(j.sala) ? j.sala : null; } catch { return null; } finally { clearTimeout(t); }
 }
 // Entra y se mantiene adentro: si se corta, vuelve a entrar solo, cada vez más espaciado. al: { linea(sí o no), [tipo de mensaje](datos), fin(por qué) }
 export function entrar(sala, hola, al) {

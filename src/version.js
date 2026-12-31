@@ -1,4 +1,4 @@
 // Lo que se ve en Ajustes: solo la última versión, breve y para quien juega. El detalle de todas está en CAMBIOS.md.
 export const VERSIONES = [
-  ['4.7.7', '31/12/2026', ['El código de jugador vuelve a andar en un celular nuevo', 'Luces más justas: no se pueden ganar ni sacar con trampas', 'El Top muestra las luces que confirma el servidor', 'Con gente reparte siempre el servidor, nunca el celular de un jugador', 'Links para que te agreguen de amigo y para sumar gente a tu bar', 'Ajustes más corto durante la partida y menos botones al final', 'Buscar partida: jugá 1 contra 1 con quien esté conectado', 'Siete personajes nuevos. Se retiran Pirata, Vampiro y Robot', 'Personalizar, en el menú: tu nombre, personaje, mazo y mesa', 'En el menú ves cuánta gente hay conectada', 'Arreglos y mejoras varias']],
+  ['4.8.2', '31/12/2026', ['Las mesas del bar ahora suman luces, como cualquier mesa con amigos', 'En el Top de bares no cuentan las luces que se ganan entre gente del mismo bar', 'Al cambiar de personaje o de nombre, el menú se actualiza en el momento']],
 ];

@@ -40,6 +40,8 @@ export async function connect(esperaCuenta) {
     salir: () => signOut(auth),
     // El pase que prueba quién es ante el servidor de avisos. Dura una hora y Firebase lo renueva solo.
     pase: () => auth.currentUser.getIdToken(),
+    // A qué hora se entró de verdad (con mail o Google), en segundos. Las reglas lo miran para cambiar el código de jugador.
+    entro: async () => Number((await auth.currentUser.getIdTokenResult()).claims.auth_time) || 0,
     get: async p => (await get(r(p))).val(),
     set: (p, v) => set(r(p), v),
     update: (p, m) => update(p ? r(p) : ref(db), m),

@@ -23,12 +23,13 @@ export const VALE = { tranqui: [.1, 0], pillo: [.3, .1], zorro: [1.2, .3] }, NUE
 const ESA_NOCHE = { tranqui: [1 / 3, 1 / 3], pillo: [2 / 3, 2 / 3], zorro: [1.5, 1.5] }; export const DESDE = Date.parse('2026-12-28T23:00:00-03:00');
 const parte = (nivel, g, t) => (t >= NUEVO ? VALE : ESA_NOCHE)[nivel][g ? 0 : 1];
 export const ajuste = (x, nivel, t) => { if (!Object.hasOwn(VALE, String(nivel)) || !(t >= DESDE)) return 0; const b = base(x); return Math.round(b * parte(nivel, x.g, t)) - b; };
-export const nada = x => -base(x); // las mesas armadas en un bar no suman luces
+export const nada = x => -base(x); // las partidas que no dan luces; las del bar, hasta la 4.8.1
 // Por qué una partida no da luces: 1 contra bots y sin el servidor, 2 dejó la mesa y no volvió, 3 el otro se fue apenas empezaron.
 export const SIN = { 1: 'Sin conexión con el servidor no se suman luces.', 2: 'Dejaste la mesa y no volviste a tiempo: esta no suma luces.', 3: 'Se fue apenas empezaron: esta no suma luces.' };
 // S es la partida o la vista de alguien; gano, si ganó. Solo cuenta como dejar la mesa cuando se venció el minuto para volver.
 export const deja = (S, gano) => (S.end?.why !== 'tiempo' ? 0 : !gano ? (S.end.aba ? 2 : 0) : S.handNo < 5 && S.score[0] + S.score[1] < 10 ? 3 : 0);
 export const POR_RIVAL = 10; // partidas por día contra la misma persona que suman luces: más que eso puede ser alguien sumando contra sí mismo
+export const BOTS_DIA = 200; // luces por día contra bots. La partida que lo pasa entra entera; las siguientes de ese día, ninguna. Jugando es muchísimo: es para que un programa no llegue al Top jugando solo
 export const hoy = t => t - (t - 108e5) % 864e5; // las 00:00 de ese día en Uruguay
 export const ganarle = (nivel, t = Date.now()) => { const b = LUCES.partida + LUCES.gano; return nivel ? Math.round(b * parte(nivel, 1, t)) : b; };
 // Desde cuántas luces, nombre y chiste (marcas inventadas).

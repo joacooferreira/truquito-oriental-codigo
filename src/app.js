@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import * as snd from './audio.js';
 import { connect } from 'red';
 import * as servidor from './net-servidor.js';
-import { PREMIOS, TABLAS, SIN, deja, menor, POR_RIVAL, LUCES, RANGOS, PUESTOS, BAJAR, luces, ganarle, rango, orden as ordenar } from './top.js';
+import { PREMIOS, TABLAS, SIN, deja, menor, POR_RIVAL, BOTS_DIA, LUCES, RANGOS, PUESTOS, BAJAR, luces, ganarle, rango, orden as ordenar } from './top.js';
 import { GRUPOS } from './logros.js';
 import { decidir, consejo, quierePerros, CARACTER, NIVELES } from './bot.js';
 import * as hist from './historial.js';
@@ -36,7 +36,7 @@ const PALO = { e: 'espadas', b: 'bastos', o: 'oros', c: 'copas' };
 const cname = c => (limpio.esCarta(c) ? `${c.slice(1)} de ${PALO[c[0]]}` : '');
 const enMemoria = {}; // dirección original → copia en memoria
 const csrc = c => (limpio.esCarta(c) ? enMemoria[`cartas/${c}.webp`] || `cartas/${c}.webp` : 'icono.png');
-const foto = k => (k === 'boliche' ? 'boliche.webp' : `lugar-${k}.webp`);
+const foto = k => `lugar-${k}.webp`;
 const FRASES = TOQUES;
 const MOOD = ['risa', 'feliz', 'enojo', 'triste', 'lucite'];
 const EMOS = [['😂', 'Risa'], ['😊', 'Sonrisa'], ['😡', 'Enojado'], ['😭', 'Llorando'], ['😎', 'Lucirte']];
@@ -97,7 +97,7 @@ function profile() { // lo que los demás ven de mí
   clearTimeout(shareT); if ((P || M) && !mira) shareT = setTimeout(() => { const y = miPerfil(); M ? M.di({ t: 'pj', y }, true) : db.set(P + 'pj/' + slot, JSON.stringify(y)).catch(() => {}); }, 120);
 }
 // Cambiar algo saca el "Listo": así cada uno confirma lo que de verdad va a usar.
-function cambio() { if (!V) listo = 0; putNames(); profile(); lobby(); escena(); }
+function cambio() { if (!V) listo = 0; putNames(); profile(); perfil(); lobby(); escena(); }
 // Cómo queda todo junto: tu personaje, el lugar, el paño con su bordado y el mazo.
 function escena() {
   $('#esN').textContent = mio.n || 'Vos'; $('#escena .esP').innerHTML = pj(mio.k); $$('#escena .esC img').forEach(x => (x.src = `cartas/dorso-${MAZOS[cfg.mazo] || 'azul'}.webp`)); $('#miCara').innerHTML = $('#mEsC').innerHTML = cara(mio.k); $('#miNombre').textContent = mio.n || 'Sin nombre';
@@ -106,13 +106,13 @@ $('#nombre').value = mio.n; $('#nombre').oninput = e => { mio.n = e.target.value
 
 const listas = []; let bajando = null;
 // ---------- Ajustes ----------
-const cfg = { mesa: 'verde', mazo: 'azul', lugar: 'boliche', bordado: '', anim: true, musica: true, volumen: 45, efectos: true, vibrar: true, reacciones: true, labia: true, dichos: true, vista: 'auto', ...limpio.ajustes(store.get('ajustes', {})) };
+const cfg = { mesa: 'verde', mazo: 'azul', lugar: 'mercado', bordado: '', anim: true, musica: true, volumen: 45, efectos: true, vibrar: true, reacciones: true, labia: true, dichos: true, vista: 'auto', ...limpio.ajustes(store.get('ajustes', {})) };
 const fx = k => cfg.efectos && snd.play(k);
 const vol = () => (cfg.musica ? cfg.volumen / 100 : 0);
 function applyCfg() {
   document.body.dataset.mesa = cfg.mesa;
-  document.body.dataset.mazo = cfg.mazo; if (bajando) bajarDorso(); dorsos(); if (!LUGARES[cfg.lugar]) cfg.lugar = 'boliche'; if (!BORDADOS[cfg.bordado]) cfg.bordado = '';
-  document.body.style.setProperty('--bar', `url(${new URL(foto(cfg.lugar), location.href)})`); document.body.style.setProperty('--bord', cfg.bordado ? `url(${new URL(`bordado-${cfg.bordado}.webp`, location.href)})` : 'none');
+  document.body.dataset.mazo = cfg.mazo; if (bajando) bajarDorso(); dorsos(); if (!LUGARES[cfg.lugar]) cfg.lugar = 'mercado'; if (!BORDADOS[cfg.bordado]) cfg.bordado = '';
+  document.body.style.setProperty('--bar', `url(${new URL(foto(cfg.lugar), location.href)})`); document.body.style.setProperty('--barx', { faro: '26%', salvo: '62%', rodo: '28%', centenario: '70%', polonio: '26%' }[cfg.lugar] || '50%'); /* en el celular entra un pedazo: que se vea lo que hace reconocible al lugar */ document.body.style.setProperty('--bord', cfg.bordado ? `url(${new URL(`bordado-${cfg.bordado}.webp`, location.href)})` : 'none');
   $$('.lugares button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === cfg.lugar)); $$('.bordados button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === cfg.bordado));
   $$('.mazos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === cfg.mazo));
   $$('.colores button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === cfg.mesa));
@@ -180,7 +180,7 @@ const newCode = () => Array.from({ length: 8 }, () => 'abcdefghjkmnpqrstuvwxyz23
 const lost = () => aviso('Se cortó la conexión con la mesa', 'Volvé a entrar para seguir la partida.', 'Volver a entrar', () => location.reload());
 
 $('#fCod').onsubmit = async e => { e.preventDefault(); const t = $('#tCod').value, va = c => { location.hash = 'sala=' + c; location.reload(); }, k = amigos.esCorto(t);
-  if (k) { const b = $('#fCod button'); b.disabled = true; try { const c = await aTiempo(amigos.salaDe(await conBase(), k), 9000); if (c) return va(c); toast('No hay ninguna mesa con ese código'); } catch (x) { console.warn(x); toast('Sin conexión no se puede buscar la mesa'); } finally { b.disabled = false; } return; }
+  if (k) { const b = $('#fCod button'); b.disabled = true; try { let c = await servidor.salaDe(k); if (c === 'freno') return toast('Van muchos códigos equivocados seguidos. Esperá unos minutos o pedí el link.', 5000); c ||= await aTiempo(amigos.salaDe(await conBase(), k), 9000); if (c) return va(c); toast('No hay ninguna mesa con ese código'); } catch (x) { console.warn(x); toast('Sin conexión no se puede buscar la mesa'); } finally { b.disabled = false; } return; }
   const c = /(?:^|[^a-z0-9])([a-z0-9]{12}|[a-z0-9]{8})\s*$/.exec(t.trim().toLowerCase())?.[1]; if (!c) return toast('Ese código no es válido'); va(c); };
 let conn = null;
 let fallo = '';
@@ -213,7 +213,7 @@ async function boot() {
   if (!code && !nueva && (!mio.n || hist.invitado())) return; // quien solo mira el menú o entró de invitado no ocupa una conexión de la base: se abre recién si hace falta
   try { db = await (conn ||= connect(!!store.get('cuenta', null))); }
   catch (e) { conn = null; if (code || nueva || creando) sinConexion(e); else { motivo(e); console.warn(e); } return; } // en el menú y en el tutorial no molesta: se avisa recién al querer jugar
-  hist.conectar(db).then(() => $('#historial').open && verHist());
+  hist.conectar(db).then(() => { if ($('#historial').open) verHist(); sigueCambio(); });
   if (nueva) { history.replaceState(null, '', location.pathname); crear(opts().modo); }
   if (code) join(code).catch(e => { console.error(e); lost(); });
 }
@@ -221,7 +221,7 @@ const botonModo = ([k, m]) => `<button type="button" data-modo="${k}"><span clas
 $('#modo').innerHTML = Object.entries(MODOS).map(botonModo).join(''); for (const [d, l] of [['#mConGente', ['1g', '2g']], ['#mConBots', ['1b', '2b']]]) $(d).innerHTML = l.map(k => botonModo([k, MODOS[k]])).join('');
 $('#modos').onclick = e => { const k = e.target.closest('[data-modo]')?.dataset.modo; if (!k) return; mio.n ? crear(k) : crearJugador(() => crear(k)); };
 const alMenu = () => { tuto.cerrarMesa(); show('home'); perfil(); };
-$('#mJugar').onclick = () => show('jugar'); $('#mCodigo').onclick = () => { show('jugar'); $('#codigo').open = true; $('#tCod').focus(); };
+$('#mJugar').onclick = () => { show('jugar'); veGente(1); }; $('#mCodigo').onclick = () => { show('jugar'); $('#codigo').open = true; $('#tCod').focus(); };
 $$('.bEstilo').forEach(b => (b.onclick = () => { escena(); $('#estilo').showModal(); })); $('#mAjustes').onclick = () => { $('#irMenu').hidden = true; delete $('#ajustes').dataset.juego; $('#ajustes').showModal(); }; $$('.volverMenu').forEach(b => (b.onclick = alMenu));
 $('#mTuto').onclick = () => tuto.empezar(); $('#aTuto').onclick = () => { $('#ayuda').close(); if (V && !tuto.enMesa()) return toast('Terminá esta partida y entrá desde el menú'); tuto.cerrarMesa(); tuto.empezar(); };
 // Versión nueva: el que no está jugando se actualiza en el momento, y el que está en partida, apenas la termina. pausa.json dice cuál es la última; si la que tengo es más vieja, no se sigue.
@@ -256,7 +256,7 @@ async function crear(modo, nivel) {
   if (creando || (await enPausa()) || creando) return; creando = true; esperando('Armando la mesa');
   try {
     const o = { ...predeterminada(modo), ...(nivel ? { nivel } : {}) }; store.set('opciones', o);
-    if (servidor.hay) try { const code = await servidor.crear(miSecreto(), o, store.get('salaMia', null)); store.set('salaMia', code); location.hash = 'sala=' + code; enServidor(code); if (!db && !conn && !hist.invitado()) (conn = connect()).then(d => { db = d; return hist.conectar(d); }).catch(e => { conn = null; console.warn(e); }); creando = false; return; } catch (e) { if (!CON_BOTS.includes(modo)) { creando = false; return sinServidor(e); } console.warn('sin servidor: contra bots, la reparte este celular', e); }
+    if (servidor.hay) try { const code = await servidor.crear(miSecreto(), o, store.get('salaMia', null)); store.set('salaMia', code); if (servidor.corto) store.set('corto', servidor.corto); location.hash = 'sala=' + code; enServidor(code); if (!db && !conn && !hist.invitado()) (conn = connect()).then(d => { db = d; return hist.conectar(d); }).catch(e => { conn = null; console.warn(e); }); creando = false; return; } catch (e) { if (!CON_BOTS.includes(modo)) { creando = false; return sinServidor(e); } console.warn('sin servidor: contra bots, la reparte este celular', e); }
     if (!db) { const yaIba = !!conn; try { db = await (conn ||= connect(!!store.get('cuenta', null))); } catch (e) { conn = null; creando = false; return sinConexion(e); } if (!yaIba) hist.conectar(db); }
     const code = newCode();
     const ya = await aTiempo(reserva(db, 'r', code, { [`rooms/${code}/host`]: db.uid }));
@@ -288,9 +288,10 @@ $('#otroRival').onclick = () => { queda(); pestaña(); M?.cerrar(); history.repl
 // Cuánta gente hay. Se pregunta en el menú y mientras se juega, una vez por minuto y solo con la página a la vista.
 let genteT = 0;
 async function veGente(ya) {
-  if (!servidor.hay || document.hidden || (!ya && Date.now() - genteT < 55000)) return; genteT = Date.now(); const x = await servidor.gente(V && !$('#mesa').hidden ? 'j' : 'm'); if (!x) return;
+  const hace = Date.now() - genteT; if (!servidor.hay || document.hidden || hace < (ya ? 4000 : $('#jugar').hidden ? 55000 : 14000)) return; genteT = Date.now(); const x = await servidor.gente(V && !$('#mesa').hidden ? 'j' : 'm'); if (!x) return;
   const j = x.j ? `, ${x.j} jugando` : ''; $('#gente').textContent = x.n > 1 ? `${x.n} conectados${j}` : 'Sos el único conectado'; $('#gente').classList.toggle('solo', x.n < 2); $('#gente').hidden = false;
-  $('#mBuscarS').textContent = x.b ? (x.b === 1 ? 'Hay alguien esperando rival' : `Hay ${x.b} esperando rival`) : '1 contra 1 con quien esté conectado'; $('#buG').textContent = x.n > 1 ? `Hay ${x.n} conectados${j}.` : 'Por ahora sos el único conectado.';
+  for (const q of ['#mJugar', '#mBuscar']) { $(q + ' .nov').hidden = !x.b; } $('#mBuscar').classList.toggle('hayCola', !!x.b);
+  $('#mBuscarS').textContent = x.b ? (x.b === 1 ? '¡Hay alguien esperando rival!' : `¡Hay ${x.b} esperando rival!`) : '1 contra 1 con quien esté conectado'; $('#buG').textContent = x.n > 1 ? `Hay ${x.n} conectados${j}.` : 'Por ahora sos el único conectado.';
 }
 // La base gratis atiende cien conexiones a la vez: con la página de fondo hace dos minutos, se suelta. Al volver, se abre sola.
 let duermeT; document.addEventListener('visibilitychange', () => { clearTimeout(duermeT); if (!db?.duerme || P) return; if (document.hidden) duermeT = setTimeout(() => db.duerme(true), 12e4); else db.duerme(false); });
@@ -312,6 +313,12 @@ async function join(code) {
   db.on(P + 'emo', x => { x = { ...(x || {}) }; for (const i in x) if (emoV && +i !== slot && x[i] && x[i] !== emoV[i] && cfg.reacciones) { const p = L?.seats.findIndex(z => z?.s === +i); const e = limpio.reaccion(x[i]); if (p >= 0 && e !== null) emote(pos(p), e); } emoV = x; });
   let loaded = false; setTimeout(() => (loaded = true), 1500);
   nChat = 0; if (!mira) db.onChild(P + 'chat', (k, v) => { if (/^\d{3}$/.test(k)) nChat = Math.max(nChat, (+k >> 2) + 1); const m = limpio.chat(v); if (m) message(m, loaded); });
+}
+// Si ningún rival mostró quién es, la partida no va a contar: se avisa antes de empezar. Se le dan unos segundos, que es lo que tarda en presentarse.
+const llego = {}; function sinCuenta() {
+  const l = (L?.seats || []).map((x, p) => (x && x.s !== undefined && x.s !== slot && p % 2 !== L.seats.findIndex(y => y?.s === slot) % 2 && pres[x.s] ? x.s : null)).filter(s => s !== null); for (const s in llego) if (!l.includes(+s)) delete llego[s];
+  if (!l.length || l.some(s => prof[s]?.i)) return ''; const t = Date.now(); for (const s of l) if (!llego[s]) { llego[s] = t; setTimeout(lobby, 6100); } if (l.some(s => t - llego[s] < 6000)) return '';
+  return `${l.map(s => String(prof[s]?.n || 'Tu rival').slice(0, 14)).join(' y ')} ${l.length > 1 ? 'están' : 'está'} de invitado: esta partida no cuenta para las estadísticas.`;
 }
 const personas = () => (L?.seats || []).filter(x => x && x.s !== undefined).map(x => x.s);
 function faltan() { // quién se cayó en medio de la partida
@@ -548,7 +555,7 @@ function enAzar() {
   b.hidden = mira; b.disabled = yo || !esta; b.textContent = 'Revancha'; const nota = !esta ? 'El otro se fue' : yo ? 'Esperando al otro' : el2 ? 'El otro quiere: dale' : ''; if (nota) b.append(el('small', '', nota)); b.onclick = async () => { if (!(await enPausa())) M.di({ t: 'otra' }); };
 }
 // Le prueba a la mesa qué jugador es, para que las luces de esta partida queden certificadas y los demás vean su perfil de verdad.
-async function mePresento(n = 0) { if (mira || hist.invitado()) return; try { const d = await conBase(); await hist.dueno(); M.di({ t: 'quien', i: hist.yo(), p: await d.pase() }); } catch (e) { console.warn(e); if (n < 4) setTimeout(() => mePresento(n + 1), 4000 * (n + 1)); } }
+async function mePresento(n = 0) { if (mira || hist.invitado()) return; try { const d = await conBase(); await hist.dueno(); M.di({ t: 'quien', i: hist.yo(), p: await d.pase() }); } catch (e) { console.warn(e); const de = M; setTimeout(() => M === de && de && mePresento(n + 1), n < 4 ? 4000 * (n + 1) : 30000); } } // sin esto la partida no cuenta, para ninguno de los dos: se insiste mientras dure la mesa
 function anfitrionServidor() {
   $('#soloHost').hidden = false; document.body.dataset.host = 1; $('#link').textContent = roomLink();
   const op = (t, x) => M.di({ t, ...x }) || toast('Sin conexión. Probá de nuevo.'), opciones = o => { store.set('opciones', { ...opts(), ...o }); if (!V) { listo = 0; profile(); } op('opciones', { o }); };
@@ -591,7 +598,7 @@ function lobby() {
   if (puedo) eligeLado(); else if ($('#lado').open) $('#lado').close();
   const cupo = m.max - personas().filter(Boolean).length;
   const local = servidor.hay && !M; $('#nivF').classList.toggle('sinluz', local); $('#invitar').hidden = !host || cupo <= 0 || local; if (host && cupo > 0 && !local) ponCorto(); $('#invT').textContent = L.modo === '2b' ? 'Pasale el código o el link a tu compañero, o jugá con un bot al lado.' : L.modo === '2g' ? `Pasá el código o el link: ${cupo === 1 ? 'queda 1 lugar' : `quedan ${cupo} lugares`}. Si no se llena, juegan bots.` : 'O pasale el código o el link.';
-  { const yo = hist.invitado() && !mira; $('#mBar').hidden = !L.bar && !yo && !local; $('#mBar').textContent = local ? 'Sin conexión con el servidor: esta partida queda en tu historial, pero no suma luces.' : L.bar ? 'Mesa del bar: se juega por la honra, no suma luces.' : 'Estás de invitado: ganarte no le suma luces a nadie. Con cuenta, sí.'; } $('#opcHost').hidden = $('#modoF').hidden = !host; $('#rotar').hidden = !host || L.modo !== '2g' || !personas().some(Boolean); $('#opcGuest').hidden = host; $('#share').hidden = !navigator.share; $('#copy').classList.toggle('quiet', !!navigator.share); $('.two').style.gridTemplateColumns = navigator.share ? '' : '1fr';
+  { const yo = hist.invitado() && !mira, sin = yo || mira || local ? '' : sinCuenta(); $('#mBar').hidden = !L.bar && !yo && !local && !sin; $('#mBar').textContent = local ? 'Sin conexión con el servidor: esta partida queda en tu historial, pero no suma luces.' : yo ? 'Estás de invitado: esta partida no le cuenta a nadie. Con cuenta, sí.' : sin || 'Mesa del bar: suma luces como cualquier otra.'; } $('#opcHost').hidden = $('#modoF').hidden = !host; $('#rotar').hidden = !host || L.modo !== '2g' || !personas().some(Boolean); $('#opcGuest').hidden = host; $('#share').hidden = !navigator.share; $('#copy').classList.toggle('quiet', !!navigator.share); $('.two').style.gridTemplateColumns = navigator.share ? '' : '1fr';
   $$('#modo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === L.modo));
   $('#masOpcS').textContent = `${L.flor ? 'Con' : 'Sin'} flor, falta ${L.falta === 'todo' ? 'por toda la partida' : 'hasta las buenas'}, ${({ no: 'sin perros', siempre: 'perros de cualquiera' })[L.perros] || 'perros del que pierde'}`;
   $('#opcGuest').textContent = `${m.t}, a ${L.target} puntos, ${L.flor ? 'con' : 'sin'} flor, ${({ no: 'sin perros', siempre: 'los perros los echa cualquiera' })[L.perros] || 'los perros los echa el que va perdiendo'}, falta ${L.falta === 'todo' ? 'por toda la partida' : 'hasta las buenas'}, ${L.time ? L.time + ' segundos por jugada' : 'sin límite de tiempo'}.${L.seats.some(x => x?.b) ? ` Bots: ${NIVELES[L.nivel]?.t.toLowerCase()}.` : ''}`;
@@ -868,17 +875,17 @@ function florida(i, t, ico) { // con ico, el mismo cartel sirve para los perros
 function finLuces(i, R) {
   const B = $('#finL'), z = hist.guardada(i); B.replaceChildren(); B.className = ''; B.hidden = false;
   if (!z) return hist.invitado() ? B.append(el('p', 'nota', 'Jugaste de invitado: esta partida no suma luces.')) : void (B.hidden = true);
-  const { p, van } = z, son = hist.lucesDe(p), hoy = luces(R.top), ra = rango(hoy), antes = rango(Math.max(0, hoy - son)), sube = ra.i > antes.i, pc = n => (ra.a ? Math.max(0, Math.min(1, (n - ra.de) / (ra.a - ra.de))) : 1), ba = el('i', 'lbar'), ri = p.r.length === 1 ? p.r[0][1] : 'ellos';
+  const { p, van, bots } = z, son = hist.lucesDe(p), hoy = luces(R.top), ra = rango(hoy), antes = rango(Math.max(0, hoy - son)), sube = ra.i > antes.i, pc = n => (ra.a ? Math.max(0, Math.min(1, (n - ra.de) / (ra.a - ra.de))) : 1), ba = el('i', 'lbar'), ri = p.r.length === 1 ? p.r[0][1] : 'ellos';
   const a = el('div', 'lnum'); a.append(el('strong', '', `+${son} ${son === 1 ? 'luz' : 'luces'}`), el('span', '', `Tenés ${miles(hoy)}`)); ba.append(el('i')); ba.firstChild.style.transform = `scaleX(${sube ? 0 : pc(hoy - son)})`;
   const b = el('div', 'lran'); b.append(el('b', '', sube ? `¡Subiste a ${ra.t}!` : ra.t), el('span', '', ra.a ? `${ra.a - hoy === 1 ? 'Falta' : 'Faltan'} ${miles(ra.a - hoy)} para ${ra.sig}` : 'El rango más alto')); B.classList.toggle('sube', sube); B.append(a, ba, b);
-  const no = p.bar ? 'Las mesas del bar no suman luces.' : p.inv ? 'Contra un invitado no se suman luces.' : p.nl ? SIN[p.nl] : p.max ? `Ya van más de ${POR_RIVAL} en el día contra ${ri}. Por hoy no suman más, mañana sí.` : van === POR_RIVAL ? `Van ${POR_RIVAL} en el día contra ${ri}. Las próximas de hoy ya no suman luces.` : '';
+  const no = p.bar ? 'Las mesas del bar no suman luces.' : p.inv ? 'Contra un invitado no cuenta: ni luces ni estadísticas.' : p.nl ? SIN[p.nl] : p.max && !p.r.length ? `Hoy ya llegaste a las ${BOTS_DIA} luces contra bots. Mañana vuelven a sumar; contra gente siguen sumando.` : p.max ? `Ya van más de ${POR_RIVAL} en el día contra ${ri}. Por hoy no suman más, mañana sí.` : van === POR_RIVAL ? `Van ${POR_RIVAL} en el día contra ${ri}. Las próximas de hoy ya no suman luces.` : !p.r.length && son && bots >= BOTS_DIA ? `Llegaste a las ${BOTS_DIA} luces de hoy contra bots. Las próximas de hoy no suman; contra gente, sí.` : '';
   if (no) B.append(el('p', 'nota', no)); setTimeout(() => { ba.firstChild.style.transform = `scaleX(${pc(hoy)})`; }, 700);
 }
 // Guarda el resultado en el historial y devuelve cómo van.
 function apuntar(w) {
   const quien = p => { const x = L?.seats[p]; return x?.s === undefined ? null : [prof[x.s]?.i || 'x' + x.s, names[pos(p)] || 'Sin nombre', who[pos(p)]]; }, P4 = Array.from({ length: V.n }, (_, p) => p), mi = E.team(me);
   const r = P4.filter(p => !mine(p)).map(quien).filter(Boolean), c = V.n === 4 ? quien((me + 2) % 4) : null, Z = V.sum.lie, m = Z && Z.p === me ? { s: Z.sc, t: `${pl(Z.gain)} ${Z.pts ? `con ${Z.pts[me]} de envido contra ${Z.pts[Z.q ?? 1 - me]}` : `con peores cartas, cantando ${SAY[Z.k].replace(/[¡!]/g, '').toLowerCase()}`}`, a: nm(Z.q ?? 1 - me) } : null;
-  const nl = servidor.hay && !M ? 1 : deja(V, w); hist.anotar({ i: room + '.' + V.game, t: Date.now(), o: L?.modo || '1g', g: w ? 1 : 0, a: V.score[mi], b: V.score[1 - mi], r, c, st: V.sum.st?.[me], pm: V.sum.premios[me].map(x => x.t), lv: r.length ? undefined : L?.lv || L?.nivel, ...(L?.bar ? { bar: 1 } : {}), ...(M && r.length && (r.every(z => /^x\d$/.test(z[0])) || r.some(z => z[0] === hist.yo())) ? { inv: 1 } : {}), ...(nl ? { nl } : {}) }, m);
+  const nl = servidor.hay && !M ? 1 : deja(V, w); hist.anotar({ i: room + '.' + V.game, t: Date.now(), o: L?.modo || '1g', g: w ? 1 : 0, a: V.score[mi], b: V.score[1 - mi], r, c, st: V.sum.st?.[me], pm: V.sum.premios[me].map(x => x.t), lv: r.length ? undefined : L?.lv || L?.nivel, ...(M && r.length && (r.every(z => /^x\d$/.test(z[0])) || r.some(z => z[0] === hist.yo())) ? { inv: 1 } : {}), ...(nl ? { nl } : {}) }, m);
   const R = hist.resumen(); finLuces(room + '.' + V.game, R); const x = V.n === 2 && r.length ? R.contra.find(z => z.id === r[0][0]) : null, y = c && R.junto.find(z => z.id === c[0]);
   return x ? `Contra ${x.n} van ${x.g} a ${x.p}.` : y ? `Con ${y.n} ganaron ${y.g} de ${y.l.length}.` : '';
 }
@@ -895,12 +902,13 @@ function duelo(z, abre) {
   if (z.racha.n > 1) d.append(el('small', '', `${z.racha.g ? 'Ganaste' : 'Perdiste'} las últimas ${z.racha.n}`)); return d;
 }
 // El nombre de otro jugador: si tiene perfil, se toca y se abre.
+const creo = i => !!config.autor && i === config.autor, estrella = () => { const e = el('i', 'autor'); e.innerHTML = '<svg viewBox="0 0 24 24" role="img" aria-label="Creador del juego"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>'; e.title = 'Creador del juego'; return e; }, chapaDe = i => (creo(i) ? [estrella()] : []), firma = B => { const p = el('p', 'firma'); p.append(estrella(), 'Creador'); B.querySelector('.yo').after(p); };
 function nombre(i, n, k, antes = '') { const b = el('b'); if (!limpio.id(i)) { b.textContent = antes + n; return b; } const a = el('button', 'ver', antes + n); a.type = 'button'; a.setAttribute('aria-label', `${antes}${n}, ver perfil`); a.onclick = () => verFicha(i, { n, k }); b.append(a); return b; }
 // El perfil de otro. Sale de su ficha pública del Top: nombre, personaje, totales e insignias. Contra quién jugó no está ahí; lo de "entre ustedes" sale del historial propio.
 let fichaVe = 0;
 async function verFicha(i, d = {}) {
   if (i === hist.yo()) { $('#top').close(); $('#ficha').close(); verHist(); if (!$('#historial').open) $('#historial').showModal(); return void ($('#historial').scrollTop = 0); }
-  const v = ++fichaVe, F = $('#ficha'), B = $('#fCuerpo'), pone = (x, t) => { if (v !== fichaVe) return; B.replaceChildren(); const n = x?.n || d.n || 'Sin nombre'; $('#fT').textContent = `Perfil de ${n}`; encabezado(B, x?.k || d.k, n, x || { t: 0, g: 0, pr: 0, viv: 0 }); if (t) B.append(el('p', 'nadie', t));
+  const v = ++fichaVe, F = $('#ficha'), B = $('#fCuerpo'), pone = (x, t) => { if (v !== fichaVe) return; B.replaceChildren(); const n = x?.n || d.n || 'Sin nombre'; $('#fT').textContent = `Perfil de ${n}`; encabezado(B, x?.k || d.k, n, x || { t: 0, g: 0, pr: 0, viv: 0 }); if (creo(i)) firma(B); if (t) B.append(el('p', 'nadie', t));
     const sec = t => { const q = el('section'); q.append(el('h3', '', t)); B.append(q); return q; };
     if (x || t) { const R = hist.resumen(), a = R.contra.find(z => z.id === i), b = R.junto.find(z => z.id === i); if (a) sec('Entre ustedes').append(duelo(a)); if (b) { const p = el('p', 'fila'); p.append(el('b', '', 'Jugando juntos'), el('span', '', `ganaron ${b.g} de ${b.l.length}`)); (a ? B.lastChild : sec('Entre ustedes')).append(p); } }
     if ((x || t) && limpio.id(i)) B.append(suBar(i), botonAmigo(i, n, x?.k || d.k));
@@ -922,7 +930,7 @@ async function conBase() { if (db) return db; const mia = !conn; try { db = awai
 let revise = 0, caida = false;
 async function revisaSesion() {
   const c = store.get('cuenta', null); if (!db || !c || revise) return; revise = 1;
-  if (db.cuenta?.u !== c.u) { caida = true; perfil(); pintaAmigos(); bares.pinta(); if (!enPartida() && !document.querySelector('dialog[open]')) toast('Se cerró tu sesión en este dispositivo. Entrá de nuevo y seguís con todo.', 7000); return; }
+  if (caida) return; if (db.cuenta?.u !== c.u) { caida = true; perfil(); pintaAmigos(); bares.pinta(); if (!enPartida() && !document.querySelector('dialog[open]')) toast('Se cerró tu sesión en este dispositivo. Entrá de nuevo y seguís con todo.', 7000); return; }
   try { if ((await db.get('cuentas/' + db.uid)) === null) await hist.alta(); } catch (e) { console.warn(e); revise = 0; } // la cuenta quedó sin su jugador: se atan de nuevo
 }
 const el = (t, c, x) => { const d = document.createElement(t); if (c) d.className = c; if (x !== undefined) d.textContent = x; return d; };
@@ -935,10 +943,10 @@ function deA(x, l, paso, fila, k, desde = paso) {
 function verHist() {
   const R = hist.resumen(), B = $('#hCuerpo'), sec = t => { const x = el('section'); if (t) x.append(el('h3', '', t)); B.append(x); return x; }; B.replaceChildren();
   miCuenta();
-  { encabezado(B, mio.k, mio.n || 'Sin nombre', R.top, true); if (store.get('cuenta', null)) B.append(suBar(hist.yo(), true));
+  { encabezado(B, mio.k, mio.n || 'Sin nombre', R.top, true); if (creo(hist.yo())) firma(B); if (store.get('cuenta', null)) B.append(suBar(hist.yo(), true));
     if (R.total) { const bt = el('button', 'big quiet', 'Ver el Top'); bt.type = 'button'; bt.onclick = verTop; const bl = el('button', 'big quiet', 'Rangos e insignias'); bl.type = 'button'; bl.onclick = verLogros; const dos = el('div', 'dosb'); dos.append(bt, bl); B.append(dos); }
     if (R.total) vitrina(sec('Vitrina de premios'), R); }
-  if (!R.total) { sec().append(el('p', '', 'Todavía no hay partidas terminadas. La próxima que termines aparece acá.')); }
+  if (!R.total) { sec().append(el('p', '', 'Todavía no hay partidas terminadas. La próxima que termines aparece acá.')); if (R.ult.length) misPartidas(sec('Tus partidas'), R); }
   else {
     if (R.contra.length) { const x = sec('Mano a mano'); const u = el('div'); x.append(u, deA(u, R.contra, 5, z => duelo(z, true))); }
     if (R.junto.length) { const x = sec('En equipo'); const u = el('div'); x.append(u, deA(u, R.junto, 5, z => { const p = el('p', 'fila'); p.append(nombre(z.id, z.n, z.k, 'Con '), el('span', '', `ganaron ${z.g} de ${z.l.length}`)); return p; })); }
@@ -955,7 +963,7 @@ function misPartidas(x, R) {
   const fila = p => { const f = el('li', p.g ? 'gano' : 'perdio'), a = el('div'), b = el('div', 'der'), pm = el('div', 'pms');
     a.append(el('b', '', `${p.g ? 'Ganaste' : 'Perdiste'} ${p.a} a ${p.b}`), el('span', '', (p.c ? `Con ${p.c[1]}, contra ` : 'Contra ') + (p.r.length ? p.r.map(q => q[1]).join(' y ') : (p.o || '').startsWith('2') ? 'bots' : 'un bot') + (!p.r.length && NIVELES[p.lv] ? ` (${NIVELES[p.lv].t})` : '')), el('small', '', dia(p.t)));
     for (const t of p.pm || []) { const q = el('span'); q.innerHTML = insignia(t); q.append(t); pm.append(q); } if (pm.childElementCount) a.append(pm);
-    if (p.bar || p.inv || p.max || p.nl) b.append(el('small', '', p.bar ? 'Mesa del bar, no suma' : p.inv ? 'Contra invitado, no suma' : p.nl ? ['', 'Sin servidor, no suma', 'Dejaste la mesa, no suma', 'Se fue enseguida, no suma'][p.nl] : `Ya iban ${POR_RIVAL} en el día, no suma`)); else b.append(el('strong', '', `+${hist.lucesDe(p)}`), el('small', '', 'luces')); f.append(a, b); return f; };
+    if (p.bar || p.inv || p.max || p.nl) b.append(el('small', '', p.bar ? 'Mesa del bar, no suma' : p.inv ? 'Contra invitado, no cuenta' : p.nl ? ['', 'Sin servidor, no suma', 'Dejaste la mesa, no suma', 'Se fue enseguida, no suma'][p.nl] : p.r.length ? `Ya iban ${POR_RIVAL} en el día, no suma` : 'Tope del día contra bots')); else b.append(el('strong', '', `+${hist.lucesDe(p)}`), el('small', '', 'luces')); f.append(a, b); return f; };
   const sigue = () => { R.ult.slice(n, n += 15).forEach(p => o.append(fila(p))); mas.hidden = n >= R.ult.length; }; mas.onclick = sigue; sigue();
   x.append(o, mas, el('p', 'hint', 'Quedan guardadas también en la nube.' + (R.viejas ? ` Acá ves las últimas ${R.ult.length}; las ${R.viejas} de antes siguen sumando en tus totales.` : '')));
 }
@@ -987,7 +995,7 @@ function verLogros() {
   { const x = sec('Cómo se juntan luces', 'Suma cada partida que termina, contra gente o contra bots. Nunca se pierden.'), g = el('div', 'gluz');
     for (const [n, t] of [[LUCES.partida, 'por terminar la partida'], [LUCES.gano, 'más si la ganás'], [LUCES.premio, 'por cada insignia'], [LUCES.viveza, 'por cada viveza: hacer achicar a alguien que tenía más que vos']]) { const d = el('div'); d.append(el('strong', '', '+' + n), el('span', '', t)); g.append(d); }
     x.append(g, el('p', 'hint', `Por ejemplo, ganarle a una persona con 2 insignias da ${LUCES.partida + LUCES.gano + 2 * LUCES.premio}.`));
-    x.append(el('p', '', `Contra bots depende del nivel. Ganarle a alguien da ${ganarle()}, al Tranquilo ${ganarle('tranqui')}, al Pillo ${ganarle('pillo')} y al Zorro viejo ${ganarle('zorro')}. Perder con un bot da muy poco o nada. Donde se suma de verdad es jugando con gente.`)); x.append(el('p', '', 'Las mesas que se arman en un bar no suman luces, y ganarle a un invitado tampoco: el rival tiene que haber entrado con su cuenta.')); x.append(el('p', '', `Contra la misma persona suman hasta ${POR_RIVAL} partidas por día. Después se puede seguir jugando, pero sin luces. Contra bots no hay tope.`)); }
+    x.append(el('p', '', `Contra bots depende del nivel. Ganarle a alguien da ${ganarle()}, al Tranquilo ${ganarle('tranqui')}, al Pillo ${ganarle('pillo')} y al Zorro viejo ${ganarle('zorro')}. Perder con un bot da muy poco o nada. Donde se suma de verdad es jugando con gente.`)); x.append(el('p', '', 'Las mesas que se arman en un bar no suman luces. Las partidas contra un invitado no cuentan para nada: el rival tiene que haber entrado con su cuenta.')); x.append(el('p', '', `Contra la misma persona suman hasta ${POR_RIVAL} partidas por día. Después se puede seguir jugando, pero sin luces. Contra bots suman hasta ${BOTS_DIA} luces por día.`)); }
   { const x = sec('Los rangos', 'Con las luces subís de rango y cambia el marco de tu personaje. Lo ven todos en el Top.'), o = el('ol', 'granks');
     RANGOS.forEach(([de, t, q], i) => { const l = el('li', i === yo.i ? 'soy' : i < yo.i ? 'ya' : ''), m = el('div'), c = el('span', 'tc'); c.innerHTML = marco(PJS.includes(mio.k) ? mio.k : 'zorro', i); m.append(el('b', '', t), el('small', 'lema', q), el('small', '', i === yo.i ? (yo.a ? `Estás acá, con ${miles(lu)}. Te faltan ${miles(yo.a - lu)}.` : `Estás acá, con ${miles(lu)}. Más arriba no hay nada.`) : i < yo.i ? 'Ya lo pasaste' : `Te faltan ${miles(de - lu)}`)); l.append(c, m, el('strong', '', miles(de))); o.append(l); }); x.append(o); }
   const tengo = Object.keys(PREMIOS).filter(t => R.pm?.[t]).length; sec(`Las ${Object.keys(PREMIOS).length} insignias`, `Tenés ${tengo}. Al terminar cada partida te tocan hasta 2, las que mejor cuentan cómo jugaste, y dos jugadores nunca se llevan la misma.`);
@@ -1000,8 +1008,8 @@ function pintarTop(anima, antes) {
   const C = $('#tCuerpo'); C.replaceChildren(); if (!Array.isArray(topL)) return C.append(el('p', 'nadie', topL ? (fallo === 'ws' ? 'Esta red no deja conectar con el Top. Probá con los datos del celular o con otra red.' : fallo === 'red' ? 'No hay internet. Cuando vuelva, abrí el Top de nuevo.' : 'No se pudo cargar el Top. Probá de nuevo en un rato.') : 'Contando los fósforos…'));
   const soy = topL.some(x => x.i === hist.yo()) ? null : hist.miFicha(), l = ordenar(topL, tabla), val = z => (tabla.f ? tabla.f(z.v) : String(z.v)), uni = z => tabla.u[z.v === 1 ? 0 : 1], yo = hist.yo(), dib = x => cara(PJS.includes(x.k) ? x.k : 'zorro');
   if (!l.length) return C.append(el('p', 'nadie', 'Acá todavía no hay nadie. El primer lugar está libre.'));
-  const po = el('div', 'tpod'); [1, 0, 2].forEach(i => { const z = l[i], d = el('div', `pu${i + 1}${z?.x.i === yo ? ' soy' : ''}${z ? '' : ' libre'}`); if (z) { const f = el('span', 'tc'); f.innerHTML = dib(z.x); d.append(f, nombre(z.x.i, z.x.n, z.x.k)); } else d.append(el('span', 'tc'), el('b', '', 'Libre')); const e = el('div', 'esc'); e.append(el('strong', '', z ? val(z) : '–'), el('small', '', z ? uni(z) : ''), el('i', '', z ? z.pos : i + 1)); d.append(e); po.append(d); }); C.append(po);
-  const o = el('ol', 'tlis'), fila = z => { const f = el('li', z.x.i === yo ? 'soy' : ''), c = el('span', 'tc'), m = el('div'); c.innerHTML = marco(PJS.includes(z.x.k) ? z.x.k : 'zorro', rango(luces(z.x)).i); m.append(nombre(z.x.i, z.x.n, z.x.k), el('small', '', tabla.d?.(z.x) || '')); f.append(el('i', '', z.pos), c, m, el('strong', '', val(z))); if (antes) { const w = antes.find(x => x.i === z.x.i); if (!w || tabla.c(w) !== z.v) f.classList.add('nuevo'); } return f; };
+  const po = el('div', 'tpod'); [1, 0, 2].forEach(i => { const z = l[i], d = el('div', `pu${i + 1}${z?.x.i === yo ? ' soy' : ''}${z ? '' : ' libre'}`); if (z) { const f = el('span', 'tc'); f.innerHTML = dib(z.x); const nb = nombre(z.x.i, z.x.n, z.x.k); nb.append(...chapaDe(z.x.i)); nb.classList.toggle('conCh', creo(z.x.i)); d.append(f, nb); } else d.append(el('span', 'tc'), el('b', '', 'Libre')); const e = el('div', 'esc'); e.append(el('strong', '', z ? val(z) : '–'), el('small', '', z ? uni(z) : ''), el('i', '', z ? z.pos : i + 1)); d.append(e); po.append(d); }); C.append(po);
+  const o = el('ol', 'tlis'), fila = z => { const f = el('li', z.x.i === yo ? 'soy' : ''), c = el('span', 'tc'), m = el('div'); c.innerHTML = marco(PJS.includes(z.x.k) ? z.x.k : 'zorro', rango(luces(z.x)).i); const nb = nombre(z.x.i, z.x.n, z.x.k); nb.append(...chapaDe(z.x.i)); nb.classList.toggle('conCh', creo(z.x.i)); m.append(nb, el('small', '', tabla.d?.(z.x) || '')); f.append(el('i', '', z.pos), c, m, el('strong', '', val(z))); if (antes) { const w = antes.find(x => x.i === z.x.i); if (!w || tabla.c(w) !== z.v) f.classList.add('nuevo'); } return f; };
   const mia = l.findIndex(z => z.x.i === yo), mas = deA(o, l.slice(0, BAJAR), PUESTOS, fila, 'top'), ve = () => vistasDe.top || 0; const abajo = () => { o.querySelector('.aparte')?.remove(); if (mia >= ve()) { const f = fila(l[mia]); f.classList.add('aparte'); o.append(f); } }, sigue = mas.onclick; mas.onclick = () => { o.querySelector('.aparte')?.remove(); sigue(); abajo(); }; abajo(); if (mia < 0 && soy && topL.length >= BAJAR && tabla.c(soy) !== null) o.append(fila({ x: soy, v: tabla.c(soy), pos: `+${BAJAR}` })); C.append(o, mas);
   if (mia < 0 && !o.querySelector('.soy')) C.append(el('p', 'nadie', !mio.n || !hist.visible() ? '' : 'Todavía no aparecés en esta tabla.'));
   if (anima && canAnim()) po.querySelectorAll('.esc').forEach((e, i) => e.animate([{ transform: 'scaleY(.2)' }, { transform: 'none' }], { duration: 320, delay: [90, 180, 0][i], easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' }));
@@ -1012,7 +1020,7 @@ const MALC = { 'auth/invalid-credential': 'El mail o la contraseña no coinciden
 const malCuenta = e => MALC[e?.code] || (['ws', 'sin-red', 'demora', 'sesion'].includes(e?.code) || e?.message === 'demora' ? MALC['auth/network-request-failed'] : 'No se pudo. Probá de nuevo en un rato.');
 const paso = q => { for (const x of ['enOpc', 'fMail', 'enPase', 'enSuma']) $('#' + x).hidden = x !== q; $('#enT').textContent = { enOpc: mio.n && !hist.invitado() ? 'Guardar tu perfil' : '¿Cómo querés entrar?', fMail: creaC ? 'Crear cuenta' : 'Entrar', enPase: 'Entrar con Google', enSuma: 'Partidas de este dispositivo' }[q]; $('[data-close=entrar]').hidden = q === 'enSuma'; $('#mVolver').hidden = q !== 'fMail' && q !== 'enPase'; };
 const enPartida = () => !$('#mesa').hidden || !$('#espera').hidden;
-function entrar() { if (enPartida() && mio.n) return toast('Terminá la partida y entrá desde el menú'); $('#enGoogle').hidden = !config.googleId; $('#enInv').hidden = !!mio.n && !hist.invitado() || hist.invitado(); $('#enP').textContent = caida ? `Se cerró tu sesión en este dispositivo. Entrá con la cuenta de siempre${store.get('cuenta', null)?.m ? `, ${store.get('cuenta', null).m},` : ''} y seguís con todo.` : mio.n && !hist.invitado() && hist.partidas() ? `Con una cuenta, tu perfil de ${mio.n} (${hist.partidas()} partidas) queda guardado y lo abrís en cualquier celular o compu.` : 'Con una cuenta tenés tu nombre, tus estadísticas y tus insignias en cualquier celular o compu.'; $('#cTengo').hidden = !!mio.n && !hist.invitado(); paso('enOpc'); if (!$('#entrar').open) $('#entrar').showModal(); }
+function entrar() { if (enPartida() && mio.n) return toast('Terminá la partida y entrá desde el menú'); $('#enGoogle').hidden = !config.googleId; $('#enInv').hidden = !!mio.n && !hist.invitado() || hist.invitado(); $('#enP').textContent = store.get('cambio', null) ? `Para cambiar tu código, entrá de nuevo con tu cuenta${store.get('cuenta', null)?.m ? `, ${store.get('cuenta', null).m}` : ''}.` : hist.afuera() ? 'Este jugador cambió de código y este aparato quedó afuera. Entrá con tu cuenta y seguís con todo.' : caida ? `Se cerró tu sesión en este dispositivo. Entrá con la cuenta de siempre${store.get('cuenta', null)?.m ? `, ${store.get('cuenta', null).m},` : ''} y seguís con todo.` : mio.n && !hist.invitado() && hist.partidas() ? `Con una cuenta, tu perfil de ${mio.n} (${hist.partidas()} partidas) queda guardado y lo abrís en cualquier celular o compu. Además, sin cuenta, quien tenga tu código de jugador puede quedarse con él.` : 'Con una cuenta tenés tu nombre, tus estadísticas y tus insignias en cualquier celular o compu.'; $('#cTengo').hidden = !!mio.n && !hist.invitado(); paso('enOpc'); if (!$('#entrar').open) $('#entrar').showModal(); }
 $('#mCuenta').onclick = entrar; $('#enMail').onclick = () => { tipoC(false); paso('fMail'); $('#mMail').focus(); }; $('#mVolver').onclick = () => ($('#enPase').hidden ? paso('enOpc') : $('#paseNo').click());
 $('#enInvitado').onclick = () => { store.set('invitado', true); $('#entrar').close(); perfil(); ponerNombre(); };
 let creaC = false; function tipoC(c) { creaC = c; $('#mEntrar').setAttribute('aria-pressed', !c); $('#mCrear').setAttribute('aria-pressed', c); $('#mClave').autocomplete = c ? 'new-password' : 'current-password'; $('#mListo').textContent = c ? 'Crear cuenta' : 'Entrar'; $('#mOlvide').hidden = c; $('#mNota').textContent = c ? 'El mail sirve para recuperar la contraseña. No lo ve nadie más. Usá una contraseña que no uses en otro lado, de 8 o más.' : ''; $('#mMal').textContent = ''; $('#enT').textContent = c ? 'Crear cuenta' : 'Entrar'; }
@@ -1027,8 +1035,8 @@ $('#mOlvide').onclick = () => { const m = $('#mMail').value.trim(); if (!mailOk(
 const insiste = async f => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i === 3) throw e; await new Promise(r => setTimeout(r, 400 * (i + 1))); } }; // la base tarda un instante en enterarse de quién es uno ahora
 async function yaEntro(sala) {
   const c = db.cuenta, s = await insiste(() => db.get('cuentas/' + db.uid)), antes = store.get('cuenta', null);
-  if (s) { const suelto = hist.partidas() && !hist.invitado() && (!antes || antes.u !== c.u) && s.k !== hist.cedula().k; await hist.ser(s, db, suelto && !antes ? await preguntaSuma() : false); }
-  else { if (hist.invitado() || (antes && antes.u !== c.u)) { hist.nuevo(); if (antes) { store.quita('nombre'); mio.n = ''; } } hist.usa(db); await insiste(() => hist.alta()); }
+  if (s) { const suelto = hist.partidas() && !hist.invitado() && (!antes || antes.u !== c.u) && s.k !== hist.cedula().k && s.i !== hist.yo(); await hist.ser(s, db, suelto && !antes ? await preguntaSuma() : false); }
+  else { if (hist.invitado() || hist.afuera() || (antes && antes.u !== c.u)) { const era = antes || hist.afuera(); hist.nuevo(); if (era) { store.quita('nombre'); mio.n = ''; } } hist.usa(db); await insiste(() => hist.alta()); }
   store.set('invitado', false); store.set('cuenta', { u: c.u, m: c.mail, g: c.google }); store.set('recien', store.get('nombre', '') ? 1 : 2);
   location.replace(location.pathname + '?r=' + Date.now() + (sala ? '#sala=' + sala : ''));
 }
@@ -1060,11 +1068,29 @@ async function volvioGoogle(v) {
 }
 // Si se entró en otra ventana que sí comparte datos con esta, esta se pone al día.
 addEventListener('storage', e => { if (e.key === 'truquito.cuenta' && e.newValue && $('#entrar').open) location.reload(); });
+// Cambiar el código de jugador. Hace falta la cuenta y haber entrado recién (las reglas dan 5 minutos): con el código solo, o con un celular prestado y abierto, no se puede.
+const CAMBIO_MIN = 270; const recien = async () => !!db && !caida && db.cuenta?.u === store.get('cuenta', null)?.u && Date.now() / 1000 - (await db.entro().catch(() => 0)) < CAMBIO_MIN;
+async function pideCambio() {
+  const B = $('#caCuerpo'), c = store.get('cuenta', null), p = (t, k) => B.append(el('p', k || '', t)), b = (t, f, k = 'big') => { const x = el('button', k, t); x.type = 'button'; x.onclick = f; B.append(x); return x; }; if (enPartida()) return toast('Terminá la partida y cambialo desde el menú');
+  B.replaceChildren(); if (!c) { p('Para cambiar el código hace falta una cuenta. Así, si alguien tiene tu código, no puede cambiarlo antes que vos.'); b('Guardar mi perfil en una cuenta', () => { $('#cambio').close(); $('#historial').close(); entrar(); }); if (!$('#cambio').open) $('#cambio').showModal(); return; }
+  p('Sirve si alguien vio tu código. Seguís siendo el mismo jugador, con tus luces, historial, insignias, amigos y bar.'); p('El código viejo deja de servir y tus otros aparatos quedan afuera: en cada uno vas a tener que entrar de nuevo con tu cuenta.');
+  if (!$('#cambio').open) $('#cambio').showModal(); try { await conBase(); } catch { p('No hay conexión. Probá de nuevo cuando vuelva.', 'hint'); return; }
+  if (!(await recien())) { p('Primero entrá de nuevo, para saber que sos vos.', 'hint'); b('Entrar de nuevo', () => { store.set('cambio', { t: Date.now(), u: c.u }); $('#cambio').close(); $('#historial').close(); entrar(); }); return; }
+  const cambia = async (si, igual) => { si.disabled = true; si.textContent = 'Cambiando…'; const dice = igual ? 'Cambiar el código igual' : 'Cambiar el código', mal = x => { si.disabled = false; si.textContent = dice; B.querySelector('[role=alert]').textContent = x; };
+    try { const f = hist.cambiar(db, igual); f.then(() => { store.quita('cambio'); if (!$('#cambio').open || si.isConnected) listo(); }, () => {}); await tarda(f, 15000); } catch (e) { console.warn(e); if (e?.code === 'danado') return danado(); if (e?.message === 'otro jugador') mal('Este aparato no tiene el código de hoy. Cerrá el juego, abrilo de nuevo y probá otra vez.'); else if (/denied/i.test(`${e?.code} ${e?.message}`)) mal('No se pudo comprobar que sos vos. Entrá de nuevo y probá otra vez. Tu código sigue siendo el de antes.'); else mal('Se cortó la conexión. No perdiste nada: cuando vuelva, fijate en Mi perfil qué código tenés.'); } }, alerta = () => { const m = el('p', 'hint'); m.setAttribute('role', 'alert'); B.append(m); };
+  const si = b('Cambiar el código', () => cambia(si)); alerta();
+  const danado = () => { B.replaceChildren(); p('La copia de tu historial en la nube está dañada o vacía, y este aparato no tiene otra. Puede haber sido alguien con tu código.'); p('Si tenés el juego en otro aparato tuyo, cambiá el código desde ahí y no perdés nada.'); p('Si no, cambialo igual: así esa persona queda afuera. Tus luces, amigos y bar siguen. El historial y las insignias se pueden recuperar del último respaldo, pedíselo a quien hizo el juego.'); const x = b('Cambiar el código igual', () => cambia(x, true)); b('Ahora no', () => $('#cambio').close(), 'big quiet'); alerta(); };
+  const listo = () => { B.replaceChildren(); p('Listo. Este es tu código nuevo:'); const o = el('output', 'clave', hist.clave().replace(/(.{5})(?=.)/g, '$1 ')); B.append(o); p('El de antes ya no sirve. No lo compartas.', 'hint'); b('Listo', () => $('#cambio').close()); if ($('#historial').open) verHist(); };
+}
+// Volvió de entrar de nuevo: se sigue donde estaba.
+async function sigueCambio() { const x = store.get('cambio', null); if (!x) return; store.quita('cambio'); if (Date.now() - x.t < 6e5 && db?.uid === x.u && (await recien()) && !enPartida()) pideCambio(); }
+// Este aparato tenía el código de antes.
+hist.siAfuera(() => { caida = true; perfil(); pintaAmigos(); bares.pinta(); if (!enPartida()) toast('Este jugador cambió de código y este aparato quedó afuera. Entrá con tu cuenta y seguís con todo.', 9000); });
 // En Mi perfil: con qué cuenta se está, o el aviso de que falta.
-function miCuenta() { const B = $('#hCuenta'), c = store.get('cuenta', null); B.replaceChildren(); if (c) { const p = el('p', 'fila'); p.append(el('span', '', `${c.g ? 'Cuenta de Google' : 'Cuenta'}: ${c.m || 'activa'}`)); const b = el('button', 'lnk', 'Salir'); b.type = 'button'; b.onclick = salirCuenta; p.append(b); B.append(p); } else { const d = el('div', 'sinc'); d.append(el('p', '', 'Tu perfil está solo en este dispositivo.')); const b = el('button', 'big', 'Guardarlo en una cuenta'); b.type = 'button'; b.onclick = () => { $('#historial').close(); entrar(); }; d.append(b); B.append(d); } $('#hOtroLado').hidden = false; }
+function miCuenta() { const B = $('#hCuenta'), c = store.get('cuenta', null); B.replaceChildren(); if (c) { const p = el('p', 'fila'); p.append(el('span', '', `${c.g ? 'Cuenta de Google' : 'Cuenta'}: ${c.m || 'activa'}`)); const b = el('button', 'lnk', 'Salir'); b.type = 'button'; b.onclick = salirCuenta; p.append(b); B.append(p); } else { const d = el('div', 'sinc'); d.append(el('p', '', 'Tu perfil está solo en este dispositivo. Sin cuenta, quien tenga tu código de jugador puede quedarse con él.')); const b = el('button', 'big', 'Guardarlo en una cuenta'); b.type = 'button'; b.onclick = () => { $('#historial').close(); entrar(); }; d.append(b); B.append(d); } $('#hOtroLado').hidden = false; }
 async function salirCuenta() { if (enPartida()) return toast('Terminá la partida y salí desde el menú'); const b = $('#hCuenta .lnk'); if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Salir? Tocá de nuevo'; return; } b.disabled = true; try { await conBase(); await hist.olvidar(); if (store.get('avisos', null)) { await aTiempo(avisos.apagar(db), 6000).catch(e => console.warn(e)); store.quita('avisos'); } bares.cierra(); await db.salir(); location.replace(location.pathname + '?r=' + Date.now()); } catch (e) { console.warn(e); b.disabled = false; toast('Sin conexión no se puede salir: faltaría guardar tus partidas.'); } }
 // A quien ya jugaba sin cuenta se le avisa una sola vez, en el menú. A quien acaba de entrar, que quedó.
-function avisoCuenta(yendo) { const n = store.get('recien', 0); if (n) { store.quita('recien'); setTimeout(() => (n === 2 ? ponerNombre() : toast(`Listo, entraste como ${mio.n}`)), 500); return; } if (yendo || !mio.n || hist.invitado() || !hist.partidas() || store.get('cuenta', null) || store.get('avisoC', 0)) return; store.set('avisoC', 1); setTimeout(() => { if (!document.querySelector('dialog[open]') && !$('#home').hidden) entrar(); }, 900); }
+function avisoCuenta(yendo) { const n = store.get('recien', 0); if (n) { store.quita('recien'); setTimeout(() => (n === 2 ? ponerNombre() : toast(`Listo, entraste como ${mio.n}`)), 500); return; } if (yendo || !mio.n || hist.invitado() || !hist.partidas() || store.get('cuenta', null) || store.get('avisoC', 0) === 2) return; store.set('avisoC', 2); setTimeout(() => { if (!document.querySelector('dialog[open]') && !$('#home').hidden) entrar(); }, 900); }
 
 // ---------- Amigos ----------
 // Hace falta cuenta: así los amigos no se pierden al cambiar de celular.
@@ -1146,7 +1172,7 @@ function botonAmigo(i, n, k = 'zorro') { const d = el('div', 'bAm');
   const X = amigos.A, b = el('button', 'big quiet'); b.type = 'button'; d.append(b); const p = () => { const am = !!X.amigos[i]; b.textContent = am ? 'Sacar de mis amigos' : X.piden[i] ? 'Aceptar como amigo' : X.pedi[i] ? 'Cancelar la solicitud' : 'Agregar como amigo'; b.disabled = false; b.className = am ? 'lnk' : 'big quiet'; }; p();
   b.onclick = async () => { if (X.amigos[i] && b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = `¿Sacar a ${n}? Tocá de nuevo`; return; } b.disabled = true; try { if (X.amigos[i]) { await amigos.sacar(i); toast(`Sacaste a ${n}`); } else if (X.pedi[i] && !X.piden[i]) { await amigos.cancelar(i); traePedi({ saca: i }); toast('Solicitud cancelada'); } else await agrega(i, { n, k }); } catch (e) { console.warn(e); toast('No se pudo. Probá de nuevo.'); } b.dataset.seguro = ''; setTimeout(p, 250); }; return d; }
 // El código corto de la sala, para decirlo en voz alta.
-let cortoDe = ''; async function ponCorto() { if (!db || !room || cortoDe === room) return; const s = cortoDe = room; const x = await amigos.corto(db, s, store.get('corto', null)).catch(() => null); if (!x || room !== s) return void (cortoDe = ''); store.set('corto', x); $('#cortoC').textContent = '#' + x.c; $('#corto').hidden = false; }
+let cortoDe = ''; async function ponCorto() { if (!room || cortoDe === room) return; const y = store.get('corto', null), va = y?.s === room && y.v === 2; if (!db && !va) return; const s = cortoDe = room; const x = va ? (Date.now() - y.t < servidor.CORTO ? y : null) : await amigos.corto(db, s, store.get('corto', null)).catch(() => null); if (!x || room !== s) return void (cortoDe = ''); store.set('corto', x); $('#cortoC').textContent = '#' + x.c; $('#corto').hidden = false; }
 setInterval(() => { if (!$('#espera').hidden && !$('#invitar').hidden) ponCorto(); }, 1200);
 pintaAmigos();
 
@@ -1160,6 +1186,7 @@ $('#cTengo').onclick = () => { $('#entrar').close(); verHist(); $('#hOtroLado').
 $('#bPerfil').onclick = () => { if (!mio.n || hist.invitado()) return entrar(); verHist(); $('#historial').showModal(); };
 $$('.bHist').forEach(b => (b.onclick = () => { $('#ajustes').close(); if (!mio.n || hist.invitado()) return entrar(); verHist(); $('#historial').showModal(); }));
 $('#hCopiar').onclick = async () => { try { await navigator.clipboard.writeText(hist.clave()); toast('Código copiado'); } catch { getSelection().selectAllChildren($('#hClave')); } };
+$('#hCambiar').onclick = () => pideCambio();
 $('#hForm').onsubmit = async e => { e.preventDefault(); try { await conBase(); } catch { toast('No se pudo conectar. Probá de nuevo.'); return; } try { await hist.vincular($('#hOtro').value); toast('Listo, ya sos vos'); setTimeout(() => location.reload(), 900); } catch { toast('Ese código no tiene un jugador guardado'); } };
 $('#mirarYo').onclick = async () => { meVoy = true; if (M) M.di({ t: 'suelta' }); else { await db.set(P + 'pres/' + slot, false).catch(() => {}); await db.set(P + 'slots/' + slot, null).catch(() => {}); } location.replace(location.pathname + '?r=' + Date.now() + '#sala=' + room + '&mirar'); };
 $('#jugarYo').onclick = () => { location.replace(location.pathname + '?r=' + Date.now() + '#sala=' + room); };

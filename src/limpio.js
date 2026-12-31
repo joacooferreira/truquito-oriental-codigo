@@ -37,6 +37,7 @@ export function opciones(x) { x = obj(x) ? x : {}; return { target: elige(PUNTOS
 export function ajustes(x) {
   x = obj(x) ? x : {}; const o = {}; for (const k of ['anim', 'musica', 'efectos', 'vibrar', 'reacciones', 'labia', 'dichos']) if (typeof x[k] === 'boolean') o[k] = x[k];
   if (Number.isFinite(x.volumen)) o.volumen = num(x.volumen, 100); if (['auto', 'celu', 'pc'].includes(x.vista)) o.vista = x.vista;
+  if (x.lugar === 'rambla') x = { ...x, lugar: 'faro' }; // los lugares de antes de la 4.8.1 ya no están: la Rambla pasa al Faro, y los demás al de siempre
   for (const [k, l] of [['mesa', MESAS], ['mazo', MAZOS], ['lugar', LUGARES], ['bordado', BORDADOS]]) if (tiene(l, x[k])) o[k] = x[k];
   return o;
 }

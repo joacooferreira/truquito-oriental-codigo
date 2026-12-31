@@ -6,4 +6,5 @@ export default {
   projectId: 'tu-proyecto',
   appId: '',
   googleId: '', // cliente web de Google, para "Entrar con Google"
+  autor: '', // tu id de jugador, si querés la estrella de creador en el Top
 };

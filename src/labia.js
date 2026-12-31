@@ -2,6 +2,8 @@
 // Usan solo lo que se ve en la mesa y sus propias cartas. Lo que afirman de una carta es cierto siempre: si no hay seguridad, no lo dicen.
 import { envidoPts, inHand, rank, say, team, pieza } from './engine.js';
 import { certeza, olfato } from './zorro.js';
+import { PROPIAS } from './propias.js';
+export { PROPIAS };
 const PALO = { e: 'espadas', b: 'bastos', o: 'oros', c: 'copas' }, uno = a => a[Math.random() * a.length | 0];
 const NUM = { 1: 'uno', 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco', 6: 'seis', 7: 'siete', 10: 'diez', 11: 'once', 12: 'doce' };
 export const nombre = (c, m) => `el ${c.slice(1)} de ${pieza(c, m) && c[0] === m[0] && c.slice(1) !== '12' ? 'la muestra' : PALO[c[0]]}`;
@@ -47,28 +49,6 @@ export const FRASES = {
   apuro: ['Dale que se enfría el mate', '¿Le pido una silla más cómoda?', 'Bo, cierran el bar', 'Jugá, que me jubilo de nuevo', 'Pensá tranquilo, tengo hasta marzo', '¿Querés que te sople?', 'Se me durmió la pierna esperando', 'Toc toc, ¿hay alguien?'],
   ganoTodo: ['Gracias, pasen por caja', 'Otro alumno más. ¿La revancha?', 'Te falta mucho bar, botija', 'Buena partida. Para mí, digo', 'Invitá vos, que perdiste'],
   pierdoTodo: ['Ta, hoy pago yo', 'Me ganaste, no lo cuentes', 'Las cartas, fueron las cartas', 'Revancha. Ahora mismo', 'Me distraje con la tele del bar'],
-};
-// Algo propio de cada personaje, mezclado con lo de todos.
-export const PROPIAS = {
-  carpincho: { gano: ['Tranqui, como en el agua', 'Yo ni me muevo y gano igual'], pierdo: ['No pasa nada, me tiro al agua'], hola: ['Vine del bañado a ganarte'], apuro: ['Yo tengo paciencia, pero no tanta'] },
-  zorro: { mentira: ['Zorro viejo, qué querés', 'Te hice el cuento del tío'], gano: ['El zorro pierde el pelo, no las mañas'], corrio: ['Olí el miedo desde acá'], hola: ['Cuidame el gallinero, ya vuelvo'] },
-  tero: { canto: ['¡Teru teru! ¿Querés o no?'], gano: ['Grito acá y tengo el nido allá'], mentira: ['Grité en un lado y el nido estaba en otro'], apuro: ['¡Teru teru! ¡Te toca!'] },
-  mulita: { noquiero: ['Me meto en la cueva, chau', 'Me hago bolita y espero'], gano: ['Chiquita pero rendidora'], pierdo: ['Me escondo un ratito'] },
-  abuela: { gano: ['Comé algo, m’hijo, que así no ganás', 'Tejí un buzo y te gané igual'], corrio: ['Abrigate que te vas corriendo'], pierdo: ['Dejé ganar al nene'], canto: ['¿Querés, corazón?'], hola: ['¿Comiste? Bueno, ahora perdé'], sabe: ['Abuela sabe: tenés {c}'] },
-  pirata: { gano: ['¡Al abordaje!', 'Otro barquito hundido'], corrio: ['¡Hombre al agua!'], pierdo: ['Me hundieron, por ahora'], mentira: ['Con un ojo solo te vi venir'], canto: ['¿Querés o caminás por la tabla?'] },
-  vampiro: { gano: ['Te estoy chupando los puntos', 'Qué puntos tan ricos'], pierdo: ['Me diste con el ajo'], corrio: ['Huele a miedo. Me encanta'], apuro: ['Dale, que amanece'], hola: ['Pasá, pasá. No muerdo… todavía'] },
-  robot: { gano: ['Resultado: el esperado', 'Cálculo correcto. Otra vez'], pierdo: ['Error 404: cartas no encontradas'], sabe: ['Procesando… tenés {c}'], mentira: ['Mentira cargada con éxito'], apuro: ['Tiempo de respuesta: lamentable'], corrio: ['Humano asustado. Anotado'] },
-  leopardo: { gano: ['Las manchas no se borran, los puntos tampoco'], corrio: ['Corré, me gusta cazar'], pierdo: ['Me limo las uñas y vuelvo'], canto: ['¿Te animás, bombón?'] },
-  lobo: { gano: ['Bien de puerto: gano y me tiro al sol'], pierdo: ['Me vuelvo a la isla'], corrio: ['Nadá para otro lado'], hola: ['Vengo del puerto, no me corrés con poco'] },
-  vaca: { gano: ['Muuuy fácil', 'Te estoy ordeñando'], pierdo: ['Muuuy mal lo mío'], corrio: ['Seguí la tropa, dale'], mentira: ['Era puro bife'] },
-  sapo: { gano: ['Croac, otra para el charco'], chica: ['Croac… qué carta fea'], pierdo: ['Me tragué el sapo'], corrio: ['Saltaste antes de tiempo'], hola: ['Salí del pozo solo para esto'] },
-  dodo: { gano: ['Extinto, pero no perdido', 'Dado por muerto y mirá'], pierdo: ['Con razón nos extinguimos'], hola: ['Volví de la extinción para esto'], apuro: ['Yo esperé trescientos años, dale'], mentira: ['Me creíste, y eso que ni existo'], corrio: ['No te extingas ahora'] },
-  nandu: { corrio: ['¡Mirá cómo corre! Y eso que el ñandú soy yo'], pierdo: ['Meto la cabeza en el pasto un rato'], gano: ['Zancada larga, punto adentro'], hola: ['Vine corriendo desde Tacuarembó'], canto: ['¿Querés o salís disparando?'] },
-  paloma: { gano: ['Una miguita más para el buche', 'Hoy ceno en la plaza'], pierdo: ['Me vuelvo a la cornisa'], corrio: ['Volaste sin que aplaudan'], hola: ['Vengo de 18 y Ejido, no me corrés'], mentira: ['Te la hice en el sombrero'] },
-  aguila: { gano: ['Aguanto temporales, mirá si no aguanto esto', 'Firme como piedra'], pierdo: ['Se me aflojó una piedra'], hola: ['Vengo de Atlántida, de mirar el mar'], corrio: ['Te vi venir desde arriba'], canto: ['Desde acá arriba veo todo. ¿Querés?'] },
-  yacare: { gano: ['Quietito, quietito… y ñácate', 'Yo espero, ustedes caen'], pierdo: ['Lágrimas de cocodrilo, tranqui'], corrio: ['No te metas al agua, entonces'], apuro: ['Yo espero todo el día, pero vos dale'], mentira: ['Parecía un tronco, ¿no?'] },
-  tucan: { gano: ['Tengo olfato para esto', 'Con esta ñata huelo los puntos'], pierdo: ['Me quedé con un palmo de narices'], sabe: ['Lo huelo desde acá: {c}'], mentira: ['Te lo pinté de colores'], hola: ['Primero llega la ñata, después yo'], corrio: ['Olí el miedo, y mirá si huelo'] },
-  chancho: { gano: ['Oinc, otra para el buche', 'Barro para ustedes, puntos para mí'], pierdo: ['Me dejaron hecho chorizo'], hola: ['Prendí el fuego y vine a ganarte'], corrio: ['Te fuiste antes del asado'], mentira: ['Te vendí gato por lechón'], apuro: ['Dale, que se me quema la carne'] },
 };
 const HABLA_MAS = { tranqui: .4, pillo: .55, zorro: .7 }, PJ_MAS = { mulita: .7, abuela: 1.2, vampiro: 1.2 };
 
@@ -126,5 +106,5 @@ export function hablar(s, mem, quien, nivel) { const c = comentar(s, mem, quien,
 export const apuro = (s, mem, ahora = Date.now()) => (ahora - (mem.a || 0) < 120e3 || Math.random() > .25 ? 0 : s.cfg.time ? Math.max(8, s.cfg.time * .55) * 1000 : 17000 + Math.random() * 8000);
 // Una frase que no se haya dicho hace poco. Las propias del personaje salen más seguido.
 export function frase(k, pj, mem) {
-  const mias = PROPIAS[pj]?.[k] || []; mem.u ??= []; const pool = mias.length && Math.random() < .45 ? mias : FRASES[k] || []; let l = pool.filter(x => !mem.u.includes(x)); if (!l.length) l = (FRASES[k] || []).filter(x => !mem.u.includes(x)); if (!l.length) l = pool; const t = uno(l); if (!t) return null; mem.u.push(t); if (mem.u.length > 45) mem.u.shift(); return t;
+  const mias = PROPIAS[pj]?.[k] || []; mem.u ??= []; const pool = mias.length && Math.random() < .65 ? mias : FRASES[k] || []; let l = pool.filter(x => !mem.u.includes(x)); if (!l.length) l = (FRASES[k] || []).filter(x => !mem.u.includes(x)); if (!l.length) l = pool; const t = uno(l); if (!t) return null; mem.u.push(t); if (mem.u.length > 45) mem.u.shift(); return t;
 }
