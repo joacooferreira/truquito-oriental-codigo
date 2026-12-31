@@ -1,0 +1,21 @@
+{
+  "name": "truquito-oriental",
+  "version": "4.7.7",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bash build.sh",
+    "test": "bash test/todo.sh"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "http_ece": "^1.2.3",
+    "playwright": "1.63.0",
+    "targaryen": "^3.1.0",
+    "ws": "^8.23.4"
+  },
+  "license": "AGPL-3.0-only"
+}
