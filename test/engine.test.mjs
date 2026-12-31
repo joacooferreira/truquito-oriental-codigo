@@ -1,7 +1,9 @@
 import test from 'node:test'; import A from 'node:assert/strict';
 import * as E from '../src/engine.js';
+// newMatch ya reparte una mano al azar, que puede sumar algo a los contadores: antes de poner las cartas de la prueba vuelven a cero.
+const cero=s=>{for(const x of s.st)for(const k in x)if(typeof x[k]==='number')x[k]=0;return s};
 const mk=(h0,h1,m,o={})=>{ // mano = 0
-  let s=E.newMatch({target:o.target||40,flor:o.flor!==false}); s.mano=1; s.score=[0,0];
+  let s=cero(E.newMatch({target:o.target||40,flor:o.flor!==false})); s.mano=1; s.score=[0,0];
   const d=[h0[0],h1[0],h0[1],h1[1],h0[2],h1[2],m]; s=E.deal(s,d); if(o.score)s.score=o.score; return s;};
 const run=(s,...a)=>{for(const [p,x] of a){const n=E.apply(s,p,x);A.ok(n,`ilegal ${p} ${x}; legales ${E.legal(s,p)}`);s=n}return s};
 test('mazo de 40 sin repetir',()=>{A.equal(E.DECK.length,40);A.equal(new Set(E.shuffled()).size,40)});
@@ -69,6 +71,10 @@ test('sin flor se juega envido con tres del mismo palo',()=>{const s=mk(F0,N,'o3
 test('irse al mazo de entrada vale 2: envido y truco no queridos',()=>{const t=(...a)=>run(mk(...H),...a).score;let s=run(mk(...H),[0,'mazo']);A.deepEqual(s.score,[0,2]);A.equal(s.phase,'end');A.deepEqual(s.ev.filter(e=>e.k==='pts').map(e=>[e.n,e.why]),[[1,'envido'],[1,'mano']]);
   A.deepEqual(t([0,'envido'],[1,'noquiero'],[0,'mazo']),[1,1],'el envido ya se jugó');A.deepEqual(t([0,'truco'],[1,'mazo']),[1,0],'contestando el truco es no querer');A.deepEqual(t([0,'truco'],[1,'quiero'],[0,'mazo']),[0,2],'truco querido');const c=mk(...H);A.deepEqual(run(c,[0,'carta:'+c.hands[0][0]],[1,'mazo']).score,[1,0],'ya se tiró una carta');
   A.deepEqual(run(mk(F0,N,'o3'),[0,'mazo']).score,[3,1],'con flor no hay envido');s=mk(...H);s.score=[0,39];s=run(s,[0,'mazo']);A.equal(s.phase,'over');A.deepEqual(s.score,[0,40])});
+test('si el rival se va antes de que hable quien tiene flor, la flor se canta igual',()=>{let s=run(mk(N,F0,'o3'),[0,'mazo']);A.deepEqual(s.score,[0,4]);A.equal(s.phase,'end');A.ok(s.flor.sung[1]);A.deepEqual(s.ev.filter(e=>e.k==='pts').map(e=>[e.n,e.why]),[[3,'flor'],[1,'mano']]);A.equal(s.st[1].fl,1);
+  A.deepEqual(run(mk(N,F0,'o3',{flor:false}),[0,'mazo']).score,[0,2],'sin flor, lo de siempre');s=mk(N,F0,'o3');s.score=[0,38];s=run(s,[0,'mazo']);A.equal(s.phase,'over');A.deepEqual(s.score,[0,40]);
+  // con miles de partidas al azar, de a dos y de a cuatro: ninguna flor queda sin cantar, tampoco cuando alguien se va
+  for(const n of[2,4])for(let g=0;g<1500;g++){let s=E.newMatch({target:30,flor:true,n});for(let k=0;k<2000&&s.phase!=='over';k++){if(s.phase==='end'){for(let p=0;p<n;p++)A.equal(s.flor.sung[p],E.hasFlor(s.hands[p],s.muestra),'quedó una flor sin cantar');s=E.deal(s);continue}const p=[...Array(n).keys()].filter(p=>E.legal(s,p).length).at(-1),l=E.legal(s,p);s=E.apply(s,p,l[Math.floor(Math.random()*l.length)])}}});
 test('mazo respondiendo envido: paga el no querido y la mano',()=>{A.deepEqual(run(mk(...H),[0,'envido'],[1,'mazo']).score,[2,0])});
 test('el mano alterna',()=>{let s=mk(...H);A.equal(s.mano,0);s=E.deal(s);A.equal(s.mano,1);A.equal(s.turn,1)});
 test('gana quien llega primero: el envido se cobra antes que la mano',()=>{const s=run(mk(...H,{score:[38,39]}),[0,'truco'],[1,'envido'],[0,'quiero']);A.equal(s.winner,0);A.equal(s.score[1],39)});
@@ -93,7 +99,7 @@ test('mejor mentira: guarda la que funcionó con peores cartas',()=>{let s=run(m
   s=run(mk(['e1','o2','c7'],['c4','b5','e6'],'o3'),[0,'truco'],[1,'noquiero']);A.equal(s.lie,null);A.equal(s.st[0].trM,0);
   s=run(mk(['c4','b5','e6'],['e7','e6','c7'],'o3'),[0,'real'],[1,'noquiero']);A.deepEqual(s.lie.pts,[6,33]);});
 
-const mk4=(hs,m,o={})=>{let s=E.newMatch({target:40,flor:o.flor!==false,n:4});s.mano=3;s.score=[0,0];const d=[];for(let k=0;k<3;k++)for(let p=0;p<4;p++)d.push(hs[p][k]);s=E.deal(s,[...d,m]);if(o.score)s.score=o.score;return s};
+const mk4=(hs,m,o={})=>{let s=cero(E.newMatch({target:40,flor:o.flor!==false,n:4}));s.mano=3;s.score=[0,0];const d=[];for(let k=0;k<3;k++)for(let p=0;p<4;p++)d.push(hs[p][k]);s=E.deal(s,[...d,m]);if(o.score)s.score=o.score;return s};
 test('2v2: turnos, equipo que gana la baza y salida',()=>{let s=mk4([['c4','c5','b6'],['e4','b7','c6'],['e1','b2','c12'],['b4','o6','e5']],'o3');A.equal(s.turn,0);
   s=run(s,[0,'carta:c4'],[1,'carta:e4'],[2,'carta:e1'],[3,'carta:b4']);A.equal(s.tricks[0].win,0);A.equal(s.tricks[0].top,2);A.equal(s.turn,2);
   s=run(s,[2,'carta:b2'],[3,'carta:o6'],[0,'carta:c5'],[1,'carta:b7']);A.equal(s.phase,'end');A.deepEqual(s.score,[1,0]);});

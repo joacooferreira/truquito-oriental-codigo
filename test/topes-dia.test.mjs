@@ -1,0 +1,26 @@
+// Tope diario de luces contra bots: el servidor (Marcador) y el celular (historial.js) hacen la misma cuenta, no toca lo ya ganado y no afecta a lo que se juega con gente.
+import test from 'node:test'; import A from 'node:assert'; import { DatabaseSync } from 'node:sqlite';
+import { Marcador } from '../servidor/src/marcador.js'; import * as hist from '../src/historial.js'; import { BOTS_DIA, hoy } from '../src/top.js';
+const sql = () => { const b = new DatabaseSync(':memory:'); return { exec: (q, ...a) => { const s = b.prepare(q); const f = /^\s*(SELECT|INSERT[\s\S]*RETURNING)/i.test(q) ? s.all(...a) : (s.run(...a), []); return { toArray: () => f, one: () => f[0] }; } }; };
+const marca = () => { const s = sql(), m = new Marcador({ storage: { sql: s, transactionSync: f => f() }, waitUntil() {} }, {}, () => ({ luces: async () => {} })); return { m, s, de: i => s.exec('SELECT * FROM jug WHERE i = ?', i).toArray()[0], ult: () => s.exec('SELECT l FROM partida ORDER BY rowid DESC LIMIT 1').one().l }; };
+const YO = 'abcd2345', real = Date.now, a = f => { Date.now = () => f; };
+const almacen = o => ({ get: (k, d) => (k in o ? structuredClone(o[k]) : d), set: (k, v) => { o[k] = structuredClone(v); }, quita: k => { delete o[k]; } });
+test('llega al tope, frena, y al otro día vuelve', t => {
+  t.after(() => { Date.now = real; }); const M = marca(), o = { jugador: { k: 'k'.repeat(20), i: YO }, nombre: 'Ana' }; hist.abrir(almacen(o)); let dia = hoy(Date.parse('2027-01-05T15:00:00Z')) + 36e5, n = 0; const az = (() => { let s = 7; return x => (s = (s * 16807) % 2147483647) % x; })();
+  const juega = (lv, g, r) => { a(dia + ++n * 6e4); const pr = az(3), viv = az(3), i = 'sala.' + n; M.m.anota(YO, { m: i, g, pr, viv, ...(lv ? { lv } : { r }) }); hist.anotar({ i, t: Date.now(), o: '1b', g, a: 20, b: 9, r: lv ? [] : [[r, 'Beto', 'zorro']], c: null, st: [0, 0, 0, 0, 0, viv], pm: ['Barrendero', 'Calladito'].slice(0, pr), ...(lv ? { lv } : {}) }); return [M.ult(), hist.lucesDe(hist.guardada(i).p)]; };
+  let suma = 0, cero = 0; for (let k = 0; k < 60; k++) { const antes = suma, [s, c] = juega(['zorro', 'pillo', 'tranqui'][az(3)], az(2)); A.equal(s, c, 'el celular y el servidor dan lo mismo'); if (antes >= BOTS_DIA) { A.equal(s, 0); cero++; } suma += s; } A.ok(suma >= BOTS_DIA && suma < BOTS_DIA + 40, 'suma ' + suma); A.ok(cero > 5);
+  const [s, c] = juega(null, 1, 'rival222'); A.ok(s >= 13); A.equal(s, c, 'con gente sigue sumando'); const tot = M.de(YO).l; A.equal(tot, suma + s); A.equal(M.de(YO).t, 61, 'las partidas cuentan igual');
+  dia += 864e5; A.ok(juega('zorro', 1)[0] > 0, 'al otro día suma'); A.ok(M.de(YO).l > tot, 'nada baja');
+});
+test('lo ya ganado no se toca, aunque ese día se haya pasado', t => {
+  t.after(() => { Date.now = real; }); const M = marca(), T = hoy(real()) + 36e5; a(T); M.s.exec('INSERT INTO jug VALUES(?, 900, 30, 30, 0)', YO); for (let k = 0; k < 30; k++) M.s.exec('INSERT INTO partida VALUES(?, ?, ?, 12, \'\')', YO, 'v' + k, T - 1e6 + k); M.m.anota(YO, { m: 'n1', g: 1, pr: 2, viv: 0, lv: 'zorro' }); A.equal(M.de(YO).l, 900); A.equal(M.de(YO).t, 31);
+});
+test('contra un invitado no cuenta nada, en el celular ni en el servidor, y lo que ya estaba se descuenta una sola vez', () => {
+  const p = (i, g, x = {}) => ({ i, t: real() + +i.slice(1) * 1e3, o: '1g', g, a: g ? 30 : 9, b: g ? 0 : 30, r: [['x1', 'Pepe', 'zorro']], c: null, st: [5, 1, 2, 36, 1, 1, 0, 3, 6], pm: ['En racha', 'Florista'], ...x }), bot = i => p(i, 1, { r: [], lv: 'zorro', o: '1b', b: 20, st: [3, 1, 1, 30, 1, 0, 0, 2, 5] });
+  const ve = m => { hist.abrir(almacen({ jugador: { k: 'k'.repeat(20), i: YO }, nombre: 'Ana', historial: { m, lie: null } })); return hist.resumen(); };
+  const solo = ve([bot('a1'), bot('a9')]), con = ve([bot('a1'), p('a2', 1, { inv: 1 }), p('a3', 1, { inv: 1 }), p('a4', 0, { inv: 1 }), bot('a9')]); A.deepEqual(con.top, solo.top); A.deepEqual(con.pm, solo.pm); A.equal(con.top.rec, 2); A.equal(con.ult.length, 5, 'en la lista siguen estando'); A.equal(con.contra.length, 0); A.equal(ve([p('a2', 1, { inv: 1 })]).total, 0);
+  const M = marca(); M.m.anota(YO, { m: 'n1', g: 1, pr: 2, viv: 0, lv: 'zorro' }); const antes = M.de(YO); M.m.anota(YO, { m: 'n2', g: 1, pr: 2, viv: 1, r: 'x1', inv: 1 }); M.m.anota(YO, { m: 'n3', g: 1, pr: 2, viv: 1, r: YO }); A.deepEqual(M.de(YO), antes);
+  // Lo de antes de la 4.8: sumaban como jugadas y ganadas
+  const s = sql(), ctx = { storage: { sql: s, transactionSync: f => f() }, waitUntil() {} }; new Marcador(ctx, {}, () => ({})); A.equal(s.exec('SELECT * FROM foto').toArray().length, 0, 'un servidor vacío queda vacío: ahí se puede restaurar'); s.exec('INSERT INTO foto VALUES(0, 1)'); s.exec("INSERT INTO jug VALUES('abcd2345', 577, 63, 39, 2), ('rival222', 90, 8, 5, 3)"); for (let k = 0; k < 10; k++) s.exec('INSERT INTO partida VALUES(?, ?, 1, 0, ?)', YO, 's' + k, 'x1'); s.exec("INSERT INTO partida VALUES('abcd2345', 'b1', 1, 9, ''), ('rival222', 'c1', 1, 13, 'xabcd234'), ('rival222', 'c2', 1, 0, 'x1+abcd2345')");
+  for (let k = 0; k < 3; k++) new Marcador(ctx, {}, () => ({})); const d = i => Object.values(s.exec('SELECT l, t, g, hum FROM jug WHERE i = ?', i).one()); A.deepEqual(d(YO), [577, 53, 29, 2]); A.deepEqual(d('rival222'), [90, 8, 5, 3], 'nadie más cambia');
+});

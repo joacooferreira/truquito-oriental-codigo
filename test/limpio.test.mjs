@@ -16,7 +16,7 @@ test('puntos absurdos, cartas inventadas y basura no entran',()=>{const s=E.newM
   const p=X.perfil(J({k:MAL,n:'\u202eevil\u0000<b>',m:'constructor',c:'__proto__',r:'x',i:MAL}));A.deepEqual(p,{k:'zorro',n:'evil<b>',r:0,m:'azul',c:'verde'})});
 // Historial: nadie pierde nada.
 const M=(i,o={})=>({i:'abcd2345.'+i,t:1.79e12+i,o:'1g',g:i%2,a:40,b:22,r:[['martmart','Mica','abuela']],c:null,st:[5,1,2,31,1,0,0,4,12],pm:['Mentiroso','Florista'],...o});
-const guarda=(ini={})=>{const m={...ini};return{get:(k,d)=>m[k]===undefined?d:structuredClone(m[k]),set:(k,v)=>{m[k]=JSON.parse(J(v))},m}};
+const guarda=(ini={})=>{const m={...ini};return{get:(k,d)=>m[k]===undefined?d:structuredClone(m[k]),set:(k,v)=>{m[k]=JSON.parse(J(v))},quita:k=>{delete m[k]},m}};
 const tot=()=>{const r=H.resumen();return J([r.total,r.g,r.pm,r.top,r.lie,r.contra.map(c=>[c.id,c.g,c.p]),r.bots.map(c=>[c.id,c.g,c.p])])};
 test('un historial sano queda idéntico',()=>{const h={m:Array.from({length:120},(_,i)=>i%4?M(i):M(i,{o:'1b',r:[],lv:'zorro'})),lie:{s:31,t:'2 puntos con 20 de envido contra 30',a:'Mica'}};const s=guarda({historial:h,jugador:{k:'a'.repeat(20),i:'joacojoa'},nombre:'Joaco',pj:'leopardo'});H.abrir(s);A.equal(s.m.respaldo,undefined);A.deepEqual(s.m.historial,h);A.equal(H.resumen().total,120);A.equal(H.clave(),'a'.repeat(20))});
 test('uno contaminado se corrige campo por campo y no pierde partidas, premios ni totales',()=>{const sano={m:Array.from({length:60},(_,i)=>M(i)),lie:null,v:{h:1,t:300,g:170,hum:100,ht:200,rec:9,va:2,s:[900,200,80,36,40,30,2,300,900],pm:{Mentiroso:20,'Rey del envido':14,'Premio viejo':3}}};
