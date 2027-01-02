@@ -8,6 +8,7 @@ const PALO = { e: 'espadas', b: 'bastos', o: 'oros', c: 'copas' }, uno = a => a[
 const NUM = { 1: 'uno', 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco', 6: 'seis', 7: 'siete', 10: 'diez', 11: 'once', 12: 'doce' };
 export const nombre = (c, m) => `el ${c.slice(1)} de ${pieza(c, m) && c[0] === m[0] && c.slice(1) !== '12' ? 'la muestra' : PALO[c[0]]}`;
 
+// Ninguna nombra un grito ni un canto (truco, flor, envido): charlando parecería que lo está cantando de verdad. Lo cuida test/labia.test.mjs.
 export const FRASES = {
   hola: ['Sentate, que te enseño', 'Pago la vuelta si me ganás', 'Hace cuarenta años que juego en esta mesa', '¿Trajiste para pagar?', 'Bo, ¿sabés jugar o venís a mirar?', 'Vamo’ arriba, a ver qué tenés', 'Hoy vengo inspirado, te aviso'],
   sabe: ['Te queda {c}. Jajaja', '¿Qué vas a hacer con {c}?', 'Dale, tirá {c} nomás', 'Ya sé que tenés {c}', 'Mostrá {c}, no seas tímido', 'Si no tenés {c}, me como el sombrero', 'Contame de {c}, que ya lo vi', 'Jajaja, {c}. Te leo como al diario'],
@@ -24,13 +25,13 @@ export const FRASES = {
   noquiero: ['Llevate el puntito, te lo regalo', 'Hoy no, probá mañana', 'Con esto no compro ni yerba', 'Ta, ese te lo dejo', 'Andá, que te hace falta', 'No como vidrio, m’hijo', 'Esa te la creo. Las otras no'],
   quiero: ['A ver esas famosas cartas', 'Vení que te espero', 'Mostrame si sos tan guapo', 'Hasta que te vea no te creo', 'Quiero, y rezá', 'Ahora no llores'],
   canto: ['¿Y? ¿Te animás?', 'Pensalo bien, no hay apuro', 'Te tiembla el pulso, bo', 'Mirame a los ojos', 'Si querés, llamá a un amigo', 'No me mires así, contestá'],
-  revire: ['¿Truco a mí? Jajaja', 'Te equivocaste de viejo', 'A mí con esas', '¿Pensabas que me iba?'],
+  revire: ['¿Y vos me corrés a mí? Jajaja', 'Te equivocaste de viejo', 'A mí con esas', '¿Pensabas que me iba?'],
   mateo: ['¿Esa era la buena?', 'Se te murió la pieza, bo', 'Linda carta. Era', 'La guardabas para esto, jajaja', 'Esa pieza ya fue'],
   chica: ['Con eso no asustás a nadie', '¿Eso es una carta o un vuelto?', 'Qué cartita, da ternura', 'Guardala, te da vergüenza', 'Con esa ni al solitario'],
   grande: ['¡Pah! Esa dolió', 'Ah, pero tenías con qué', 'Ta, esa no la tenía en los planes', 'Mirá vos al calladito', 'Esa la sacaste de la manga'],
   dos: ['El 2. Siempre el mismo suertudo', 'El 2 de la muestra, qué novedad', '¿El 2? ¿Quién repartió acá?'],
   tantosGano: ['Sumá de nuevo, por las dudas', 'Los tantos son míos, anotá', '¿Con eso me venías a tocar?', 'De tantos sé un rato largo', 'Anotame esos y servime otra'],
-  tantosPierdo: ['¿De dónde sacaste esos tantos?', 'Mucho tanto y poca carta, vas a ver', 'Guardate los tantos, quiero el truco', 'Ta, sabés sumar'],
+  tantosPierdo: ['¿De dónde sacaste esos tantos?', 'Mucho tanto y poca carta, vas a ver', 'Guardate los tantos, que ahora vienen las cartas', 'Ta, sabés sumar'],
   gano: ['Una más', 'Aprendan, gurises', 'Hoy no me para nadie', 'Ni me despeiné', 'Seguimos sumando', '¿Otra? Dale, tengo toda la tarde', 'Esto es un trámite', 'Me aburro, bo', 'Andá anotando'],
   ganoTruco: ['¿Para eso quisiste?', 'Te lo dije con cariño: no quieras', 'Quisiste y perdiste, como en el amor', 'Gracias por querer', 'El que quiere, paga'],
   pierdo: ['Qué suerte tenés', 'No me toca una', 'Ya va a venir', 'Repartí bien', 'Disfrutala, que dura poco', 'Con esas cartas gana hasta mi tía', 'Te dejé ganar, así volvés', 'Una golondrina no hace verano', 'Esa la perdí por apurado'],
@@ -41,8 +42,8 @@ export const FRASES = {
   falta: ['Una más y a casa', 'Ya estoy pidiendo la grappa', 'Casi casi, no te levantes'],
   achica: ['Vos te achicás hasta con el 2', 'Te digo buenas tardes y no querés', 'Te corro con la mirada, jajaja'],
   todo: ['Vos querés todo, hasta la cuenta', 'No sabés decir que no, bo', '¿A todo decís que sí? Prestame plata'],
-  florM: ['Florcita, para que huelas', 'Flor. Y sin regarla', 'Me salió un jardín'],
-  florT: ['Otra flor, esto parece un velorio', 'Mucha flor y poco truco', 'Linda flor, regámela'],
+  florM: ['Para que huelas, botija', 'Y eso que ni la regué', 'Me salió un jardín'],
+  florT: ['Otra más, esto parece un velorio', 'Mucho perfume y poca carta', '¿Y esa de qué jardín la cortaste?'],
   tarde: ['¿Te dormiste, bo?', 'Se le fue la hora al vecino', 'Despiértenlo, que le toca'],
   perros: ['¡Cuidado que muerden!', 'Los solté, agarrate', 'Hoy no comieron, te aviso'],
   duda: ['A ver, a ver…', 'Dejame pensar', '¿Será cierto?', 'Mmm…', 'Vos algo tenés…', 'Esa cara la conozco', 'No me gusta nada esto', 'Pah, qué dilema'],

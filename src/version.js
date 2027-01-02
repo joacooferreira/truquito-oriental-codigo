@@ -1,4 +1,4 @@
 // Lo que se ve en Ajustes: solo la última versión, breve y para quien juega. El detalle de todas está en CAMBIOS.md.
 export const VERSIONES = [
-  ['4.8.2', '31/12/2026', ['Las mesas del bar ahora suman luces, como cualquier mesa con amigos', 'En el Top de bares no cuentan las luces que se ganan entre gente del mismo bar', 'Al cambiar de personaje o de nombre, el menú se actualiza en el momento']],
+  ['4.8.3', '01/01/2027', ['El tutorial ya no se traba si no elegís instructor', 'Tu compañero bot ya no te pide que toques cuando él tiene flor', 'Los bots ya no dicen “truco” ni “flor” charlando: si lo dicen, es porque lo cantan']],
 ];

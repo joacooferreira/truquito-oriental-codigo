@@ -37,7 +37,7 @@ export const PROPIAS = {
     apuro: ['Dale, que amanece', 'Tengo quinientos años, no tantos más'], duda: ['Siento un corazón muy acelerado'], ganoTodo: ['Quedaste blanco. Más que yo'], pierdoTodo: ['Me voy volando. Literal'],
   },
   robot: {
-    hola: ['Iniciando paliza. Espere', 'Hola, humano. Modo truco activado'], gano: ['Resultado: el esperado', 'Cálculo correcto. Otra vez', 'Punto agregado a la base de datos'], pierdo: ['Error 404: cartas no encontradas', 'Suerte humana detectada'],
+    hola: ['Iniciando paliza. Espere', 'Hola, humano. Modo bar activado'], gano: ['Resultado: el esperado', 'Cálculo correcto. Otra vez', 'Punto agregado a la base de datos'], pierdo: ['Error 404: cartas no encontradas', 'Suerte humana detectada'],
     corrio: ['Humano asustado. Anotado', 'Retirada prevista al 97 por ciento'], mentira: ['Mentira cargada con éxito', 'Instalé un camelo y lo ejecutaste'], canto: ['Presione Quiero para continuar'], quiero: ['Quiero. Probabilidad: suficiente'], noquiero: ['Entrando en modo ahorro'],
     sabe: ['Procesando… tenés {c}', 'Escaneo completo: {c}'], apuro: ['Tiempo de respuesta: lamentable', '¿Sigue ahí? Mueva el mouse'], duda: ['Calculando… calculando…'], ganoTodo: ['Partida cerrada. Gracias por participar'], pierdoTodo: ['Reiniciando la dignidad'],
   },

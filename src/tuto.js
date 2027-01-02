@@ -22,7 +22,8 @@ export function armar(api) {
   $('#tAtras').onclick = () => { if (i) ir(i - 1); else { const n = SESIONES.indexOf(ses); if (n) abrir(SESIONES[n - 1].k, SESIONES[n - 1].p.length - 1); } };
   $('#tSeguir').onclick = seguir; $('#cSalir').onclick = () => { cerrarMesa(); pintar(); }; $('#cAyuda').onclick = ayuda;
   $('#piz').addEventListener('scroll', mas, { passive: true }); addEventListener('resize', mas); new ResizeObserver(mas).observe($('#piz>div'));
-  $('#aula').addEventListener('close', () => { if (est.m && !$('#tuto').hidden && !mesa && !ses) abrir(est.s, est.p); });
+  // Sin instructor no hay sesión: si se cierra sin elegir (la cruz, Escape o atrás), se vuelve al menú en vez de quedar en un pizarrón vacío.
+  $('#aula').addEventListener('close', () => { if ($('#tuto').hidden || mesa || ses) return; est.m ? abrir(est.s, est.p) : A.inicio(); });
 }
 export function empezar() { A.show('tuto'); A.precarga(); vestir(); if (!est.m) return aula(); abrir(est.s, est.p); }
 
@@ -34,7 +35,7 @@ function aula() {
   const d = $('#aula'), c = $('#aulaP'), l = $('#aulaS'); $('#aulaT').textContent = est.m ? 'Sesiones' : '¿Quién te enseña?';
   c.replaceChildren(...Object.entries(MAESTROS).map(([k, x]) => { const b = nodo('button', 'maestro'); b.type = 'button'; b.setAttribute('aria-pressed', est.m === k); b.innerHTML = `<span>${A.pj(x.k)}</span>`; const t = nodo('div'); t.append(nodo('b', '', x.n), nodo('small', '', x.d)); b.append(t);
     b.onclick = () => { const nuevo = !est.m; est.m = k; guardar(); vestir(); if (nuevo) { d.close(); abrir('meta', 0); dice(M().hola, 'lucite', 2600); setTimeout(() => ses?.k === 'meta' && i === 0 && !mesa && dice(texto()), 4200); } else aula(); }; return b; }));
-  $('#aulaH').hidden = !est.m; l.hidden = !est.m; $('#aulaX').hidden = !est.m;
+  $('#aulaH').hidden = !est.m; l.hidden = !est.m; d.toggleAttribute('data-elegir', !est.m); $('#aulaX').setAttribute('aria-label', est.m ? 'Cerrar' : 'Volver al menú');
   l.replaceChildren(...SESIONES.map((s, n) => { const b = nodo('button', est.ok[s.k] ? 'hecha' : ''); b.type = 'button'; if (ses === s) b.setAttribute('aria-current', 'true'); const t = nodo('div'); t.append(nodo('b', '', s.t), nodo('small', '', s.d)); b.append(nodo('i', '', est.ok[s.k] ? '✓' : n + 1), t); b.onclick = () => { d.close(); abrir(s.k, 0); }; return b; }));
   if (!d.open) d.showModal(); if (est.m) l.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
 }

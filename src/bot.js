@@ -1,6 +1,6 @@
 // Bots: deciden solo con lo que vería una persona en su asiento. No miran cartas ajenas.
 // Reparten al azar miles de veces lo que no se ve y juegan esas manos para estimar sus chances; después entra la personalidad.
-import { DECK, rank, envidoPts, florPts, team, view, inHand, falta as valeFalta } from './engine.js';
+import { DECK, rank, envidoPts, florPts, hasFlor, team, view, inHand, falta as valeFalta } from './engine.js';
 import { zorro, AJ, perdida, muerta } from './zorro.js';
 const rnd = Math.random;
 export const CARACTER = [
@@ -169,7 +169,8 @@ const ordenNo = () => ({ a: null });
 // Qué le conviene decir a un bot cuando le toca a su compañero.
 export function consejo(s, p) {
   const v = view(s, (p + 2) % 4), t = s.tricks[s.tricks.length - 1], mias = inHand(s, p), m = s.muestra;
-  if (v.legal.includes('envido') && envidoPts(s.hands[p], m) >= 28) return 'toca';
+  // Con flor no se pide que toquen: la va a cantar él, y la flor anula el envido.
+  if (v.legal.includes('envido') && envidoPts(s.hands[p], m) >= 28 && !(s.cfg.flor && hasFlor(s.hands[p], m))) return 'toca';
   if (!t.cards[p] && mias.some(c => rank(c, m) >= 13) && v.hand.length > 1) return 'veni';
   return null;
 }

@@ -796,6 +796,8 @@ $('#table').addEventListener('click', e => { if (V?.n !== 4 || e.target.closest(
 $('#deck').title = 'Tocá la mesa para ver lo que se jugó';
 $('#jugadas').onclick = e => { e.stopPropagation(); $('#jugadas').hidden = true; };
 $('#habla').innerHTML = Object.entries(HABLA).map(([k, t]) => `<button data-h="${k}">${t.replace(/[¡!]/g, '')}</button>`).join('');
+// Jugando a ciegas (echó los perros) todavía no vio sus cartas: el botón de los puntos le contesta con una de estas.
+const A_CIEGAS = ['Aún no…', 'Tené fe', 'No espíes', 'Ni idea, bo', 'Sorpresa']; let aCiegas = 0;
 $('#mesa').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !V) return;
   if (V.n === 4 && !layout.pc && b.closest('#resp') && Date.now() - askAt < 450) return; // recién apareció: que no se toque sin querer
@@ -808,7 +810,7 @@ $('#mesa').addEventListener('click', e => {
     const v0 = V.v; setTimeout(() => { if (busy && V?.v === v0) nada(); }, 6000);
     send(b.dataset.a);
   }
-  if ('pts' in b.dataset) { const t = b.textContent; b.textContent = V.flor ? `${V.pts} de flor` : `${V.pts} de envido`; setTimeout(() => { if (b.isConnected) b.textContent = t; }, 2500); }
+  if ('pts' in b.dataset) { b.textContent = V.ciego || V.pts == null ? A_CIEGAS[(aCiegas++) % A_CIEGAS.length] : V.flor ? `${V.pts} de flor` : `${V.pts} de envido`; clearTimeout(b.vuelve); b.vuelve = setTimeout(() => { if (b.isConnected) b.textContent = 'Tus puntos'; }, 2500); }
 });
 
 // Los cantos se muestran de a uno, aunque lleguen juntos.
@@ -995,7 +997,7 @@ function verLogros() {
   { const x = sec('Cómo se juntan luces', 'Suma cada partida que termina, contra gente o contra bots. Nunca se pierden.'), g = el('div', 'gluz');
     for (const [n, t] of [[LUCES.partida, 'por terminar la partida'], [LUCES.gano, 'más si la ganás'], [LUCES.premio, 'por cada insignia'], [LUCES.viveza, 'por cada viveza: hacer achicar a alguien que tenía más que vos']]) { const d = el('div'); d.append(el('strong', '', '+' + n), el('span', '', t)); g.append(d); }
     x.append(g, el('p', 'hint', `Por ejemplo, ganarle a una persona con 2 insignias da ${LUCES.partida + LUCES.gano + 2 * LUCES.premio}.`));
-    x.append(el('p', '', `Contra bots depende del nivel. Ganarle a alguien da ${ganarle()}, al Tranquilo ${ganarle('tranqui')}, al Pillo ${ganarle('pillo')} y al Zorro viejo ${ganarle('zorro')}. Perder con un bot da muy poco o nada. Donde se suma de verdad es jugando con gente.`)); x.append(el('p', '', 'Las mesas que se arman en un bar no suman luces. Las partidas contra un invitado no cuentan para nada: el rival tiene que haber entrado con su cuenta.')); x.append(el('p', '', `Contra la misma persona suman hasta ${POR_RIVAL} partidas por día. Después se puede seguir jugando, pero sin luces. Contra bots suman hasta ${BOTS_DIA} luces por día.`)); }
+    x.append(el('p', '', `Contra bots depende del nivel. Ganarle a alguien da ${ganarle()}, al Tranquilo ${ganarle('tranqui')}, al Pillo ${ganarle('pillo')} y al Zorro viejo ${ganarle('zorro')}. Perder con un bot da muy poco o nada. Donde se suma de verdad es jugando con gente.`)); x.append(el('p', '', 'Las mesas que se arman en un bar suman como cualquiera, pero lo que se gana contra alguien del mismo bar no sube el Top de bares. Las partidas contra un invitado no cuentan para nada: el rival tiene que haber entrado con su cuenta.')); x.append(el('p', '', `Contra la misma persona suman hasta ${POR_RIVAL} partidas por día. Después se puede seguir jugando, pero sin luces. Contra bots suman hasta ${BOTS_DIA} luces por día.`)); }
   { const x = sec('Los rangos', 'Con las luces subís de rango y cambia el marco de tu personaje. Lo ven todos en el Top.'), o = el('ol', 'granks');
     RANGOS.forEach(([de, t, q], i) => { const l = el('li', i === yo.i ? 'soy' : i < yo.i ? 'ya' : ''), m = el('div'), c = el('span', 'tc'); c.innerHTML = marco(PJS.includes(mio.k) ? mio.k : 'zorro', i); m.append(el('b', '', t), el('small', 'lema', q), el('small', '', i === yo.i ? (yo.a ? `Estás acá, con ${miles(lu)}. Te faltan ${miles(yo.a - lu)}.` : `Estás acá, con ${miles(lu)}. Más arriba no hay nada.`) : i < yo.i ? 'Ya lo pasaste' : `Te faltan ${miles(de - lu)}`)); l.append(c, m, el('strong', '', miles(de))); o.append(l); }); x.append(o); }
   const tengo = Object.keys(PREMIOS).filter(t => R.pm?.[t]).length; sec(`Las ${Object.keys(PREMIOS).length} insignias`, `Tenés ${tengo}. Al terminar cada partida te tocan hasta 2, las que mejor cuentan cómo jugaste, y dos jugadores nunca se llevan la misma.`);
@@ -1247,7 +1249,7 @@ const enviar = t => { const no = () => { $('#tChat').value = t; toast('No se pud
 $('#bAjustes').onclick = () => { $('#irMenu').hidden = !(P || M); $('#ajustes').dataset.juego = 1; $('#reOpc').open = false; $('#ajustes').showModal(); };
 $$('.bAyuda').forEach(b => (b.onclick = () => { $('#ajustes').close(); $('#ayuda').showModal(); }));
 $$('[data-close]').forEach(b => (b.onclick = () => (b.dataset.close === 'chat' ? chat(false) : $('#' + b.dataset.close).close())));
-$$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d && $('#enSuma').hidden) d.close(); }));
+$$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d && $('#enSuma').hidden && !d.hasAttribute('data-elegir')) d.close(); })); // data-elegir: hay que elegir algo, tocar afuera no la cierra
 // ---------- Volver atrás ----------
 // Un solo camino para las flechas de la pantalla, el botón de atrás del celular y el del navegador: cierra lo último que se abrió, o sube un nivel.
 const veo = id => !$('#' + id).hidden;
