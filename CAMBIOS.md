@@ -2,6 +2,14 @@
 
 El detalle completo de cada versión. En el juego (Ajustes) se muestra solo la última, en pocas líneas: eso está en `src/version.js`.
 
+## 4.8.3 · 01/01/2027
+
+- El tutorial no arranca sin instructor: tocar afuera del cartel ya no lo cierra (antes quedaba un pizarrón vacío) y la cruz vuelve al menú
+- En 2 contra 2, el compañero bot con flor ya no dice “Tocá”: miraba sus tantos, que son altos justamente por la flor, y enseguida la cantaba
+- Jugando a ciegas, “Tus puntos” contesta con una frase en lugar de decir “null”. Tocarlo varias veces seguidas ya no lo deja trabado en el número
+- Ninguna frase de charla de los bots nombra truco, flor ni envido. Lo cuida una prueba
+- “Cómo se ganan las luces” decía que las mesas del bar no suman. Suman desde la 4.8.2
+
 ## 4.8.2 · 31/12/2026
 
 - Las mesas armadas desde un bar dan las mismas luces que cualquier mesa con amigos, con el mismo tope de 10 por día contra el mismo rival. Las que ya se jugaron quedan como estaban
